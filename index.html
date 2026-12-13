@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHINH PHỤC ĐỈNH CAO – NHẢY CAO KIỂU NẰM NGHIÊNG (GDTC 9 - KNTT)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Tone.js cho âm thanh thể thao và hiệu ứng -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Font tiếng Việt rõ nét: Be Vietnam Pro -->
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            background-color: #0f172a;
+            user-select: none;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Thanh cuộn tùy chỉnh */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(59, 130, 246, 0.6);
+            border-radius: 999px;
+        }
+        /* Hiệu ứng chữ tiêu đề */
+        .title-gradient {
+            background: linear-gradient(135deg, #ffffff 0%, #fde047 50%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        .glass-dark {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(250, 204, 21, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+        }
+        .btn-pulse {
+            animation: pulse-ring 2s infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Không gian 3D toàn màn hình -->
+    <div id="canvas-container"></div>
+
+    <!-- Hộp thông báo tùy chỉnh (thay thế alert) -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
+        <div id="toast-content" class="bg-slate-900 text-white px-6 py-3 rounded-2xl shadow-2xl border border-amber-400/50 font-semibold text-sm md:text-base flex items-center gap-3">
+            <span id="toast-icon">ℹ️</span>
+            <span id="toast-text">Thông báo</span>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         1. MÀN HÌNH GIỚI THIỆU (INTRO SCREEN)
+    ===================================================================== -->
+    <div id="screen-intro" class="fixed inset-0 z-30 flex flex-col justify-between p-4 md:p-8 pointer-events-none bg-gradient-to-b from-slate-950/60 via-transparent to-slate-950/80 transition-opacity duration-500">
+        <!-- Top Bar -->
+        <div class="flex justify-between items-center pointer-events-auto">
+            <div class="flex items-center gap-3 bg-white/95 px-4 py-2 rounded-2xl shadow-lg">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-lg">9</div>
+                <div>
+                    <p class="text-xs font-bold text-blue-600 uppercase tracking-wider">Giáo dục thể chất 9</p>
+                    <p class="text-xs text-slate-600 font-semibold">Kết nối tri thức với cuộc sống</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="toggleAudio()" class="audio-btn bg-white/95 hover:bg-amber-400 text-slate-900 p-3 rounded-2xl shadow-lg font-bold transition flex items-center gap-2" title="Bật/Tắt Âm thanh">
+                    <span class="audio-icon text-xl">🔇</span>
+                    <span class="hidden sm:inline text-sm audio-label">Bật âm thanh</span>
+                </button>
+                <button onclick="toggleFullscreen()" class="bg-white/95 hover:bg-blue-500 hover:text-white text-slate-900 p-3 rounded-2xl shadow-lg font-bold transition" title="Toàn màn hình">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Center Hero Title -->
+        <div class="my-auto text-center max-w-4xl mx-auto pointer-events-auto px-2">
+            <div class="inline-block bg-amber-400 text-slate-950 font-extrabold text-xs md:text-sm px-4 py-1.5 rounded-full uppercase tracking-widest mb-4 shadow-lg">
+                Mô phỏng 3D Tương tác Chuẩn Kĩ Thuật
+            </div>
+            <h1 class="text-4xl sm:text-5xl md:text-7xl font-black tracking-tight leading-tight title-gradient mb-3">
+                CHINH PHỤC ĐỈNH CAO
+            </h1>
+            <h2 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-white drop-shadow-md mb-6">
+                KĨ THUẬT NHẢY CAO KIỂU NẰM NGHIÊNG
+            </h2>
+            <p class="text-slate-200 text-sm md:text-base max-w-2xl mx-auto mb-8 bg-slate-900/60 p-3 rounded-2xl backdrop-blur-sm border border-white/10">
+                Quan sát trực quan 360°, phân tích chuẩn xác 4 giai đoạn: <strong>Chạy đà – Giậm nhảy – Trên không – Rơi xuống cát (đệm)</strong> và thử thách kiến thức cùng vận động viên 3D.
+            </p>
+            <button onclick="startExploration()" class="btn-pulse bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-lg md:text-2xl px-8 md:px-12 py-4 md:py-5 rounded-3xl shadow-2xl transform hover:scale-105 transition flex items-center gap-3 mx-auto cursor-pointer">
+                <span>BẮT ĐẦU KHÁM PHÁ</span>
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+            </button>
+        </div>
+
+        <!-- Bottom Hint -->
+        <div class="text-center text-white/80 text-xs md:text-sm font-medium">
+            💡 Kéo chuột hoặc vuốt màn hình để xoay góc nhìn Sân vận động 3D
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         THANH ĐIỀU HƯỚNG CHÍNH (MAIN HEADER - HIỆN KHI VÀO ỨNG DỤNG)
+    ===================================================================== -->
+    <header id="main-header" class="hidden fixed top-0 left-0 right-0 z-20 p-2 md:p-3 pointer-events-none">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Brand & Home -->
+            <button onclick="returnToIntro()" class="glass-panel hover:bg-white px-3 py-2 rounded-2xl shadow-md flex items-center gap-2 transition cursor-pointer" title="Về màn hình chính">
+                <span class="bg-blue-600 text-white font-black w-8 h-8 rounded-xl flex items-center justify-center text-sm">🏅</span>
+                <div class="text-left hidden sm:block">
+                    <div class="font-extrabold text-slate-900 text-xs leading-none">NHẢY CAO NẰM NGHIÊNG</div>
+                    <div class="text-[10px] font-semibold text-blue-600">GDTC Lớp 9 • KNTT</div>
+                </div>
+            </button>
+
+            <!-- Navigation Tabs (5 Chức năng chính) -->
+            <nav class="flex flex-wrap items-center justify-center gap-1.5 bg-slate-900/85 backdrop-blur-md p-1.5 rounded-2xl shadow-xl border border-white/15">
+                <button onclick="switchMode('full')" id="nav-full" class="nav-tab px-3 py-2 rounded-xl text-xs md:text-sm font-bold transition bg-blue-600 text-white shadow cursor-pointer">
+                    🎬 Toàn bộ kĩ thuật
+                </button>
+                <button onclick="switchMode('stations')" id="nav-stations" class="nav-tab px-3 py-2 rounded-xl text-xs md:text-sm font-bold transition text-slate-200 hover:bg-white/10 cursor-pointer">
+                    🚩 4 Trạm khám phá
+                </button>
+                <button onclick="switchMode('errors')" id="nav-errors" class="nav-tab px-3 py-2 rounded-xl text-xs md:text-sm font-bold transition text-slate-200 hover:bg-white/10 cursor-pointer">
+                    🔍 Phân tích lỗi sai
+                </button>
+                <button onclick="switchMode('practice')" id="nav-practice" class="nav-tab px-3 py-2 rounded-xl text-xs md:text-sm font-bold transition text-slate-200 hover:bg-white/10 cursor-pointer">
+                    🎯 Sân tập thử thách
+                </button>
+                <button onclick="switchMode('arena')" id="nav-arena" class="nav-tab px-3 py-2 rounded-xl text-xs md:text-sm font-bold transition text-slate-200 hover:bg-white/10 cursor-pointer">
+                    🏆 Đấu trường kiến thức
+                </button>
+            </nav>
+
+            <!-- System Controls (Audio & Fullscreen) -->
+            <div class="flex items-center gap-1.5">
+                <button onclick="toggleAudio()" class="audio-btn glass-panel hover:bg-amber-300 p-2.5 rounded-xl shadow-md transition cursor-pointer" title="Bật/Tắt Âm thanh">
+                    <span class="audio-icon text-base">🔇</span>
+                </button>
+                <button onclick="toggleFullscreen()" class="glass-panel hover:bg-blue-500 hover:text-white p-2.5 rounded-xl shadow-md transition cursor-pointer" title="Toàn màn hình">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         2. MÀN HÌNH MÔ PHỎNG TOÀN BỘ KĨ THUẬT (MODE: FULL)
+    ===================================================================== -->
+    <div id="ui-full" class="hidden fixed inset-0 z-10 pointer-events-none flex flex-col justify-between pt-20 pb-4 px-3 md:px-6">
+        <!-- Top Info & Camera Angles -->
+        <div class="flex flex-col md:flex-row justify-between items-start gap-3">
+            <!-- Bảng mô tả giai đoạn hiện tại -->
+            <div class="glass-panel p-4 rounded-2xl shadow-xl max-w-md pointer-events-auto border-l-4 border-blue-600">
+                <div class="flex items-center justify-between mb-1">
+                    <span id="full-phase-badge" class="bg-blue-600 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg uppercase">Giai đoạn 1/4</span>
+                    <span class="text-xs font-bold text-slate-500">Chân giậm: <strong id="full-leg-label" class="text-blue-700">Chân Phải</strong></span>
+                </div>
+                <h3 id="full-phase-title" class="text-lg font-black text-slate-900 mb-1">1. CHẠY ĐÀ</h3>
+                <p id="full-phase-desc" class="text-xs md:text-sm text-slate-700 leading-relaxed">
+                    Chạy đà từ bên phải xà (góc 30°–40°). Ba bước đà cuối tăng tốc, bước thứ 3 ngắn nhất để hạ thấp trọng tâm chuẩn bị giậm nhảy.
+                </p>
+            </div>
+
+            <!-- Chọn góc nhìn Camera & Chân giậm -->
+            <div class="glass-panel p-2.5 rounded-2xl shadow-xl pointer-events-auto flex flex-col gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs font-bold text-slate-600 px-1">Góc nhìn:</span>
+                    <button onclick="setCameraPreset('overview')" class="bg-slate-200 hover:bg-blue-600 hover:text-white text-slate-800 text-xs font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer">Toàn cảnh</button>
+                    <button onclick="setCameraPreset('front')" class="bg-slate-200 hover:bg-blue-600 hover:text-white text-slate-800 text-xs font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer">Chính diện xà</button>
+                    <button onclick="setCameraPreset('side')" class="bg-slate-200 hover:bg-blue-600 hover:text-white text-slate-800 text-xs font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer">Ngang xà</button>
+                    <button onclick="setCameraPreset('top')" class="bg-slate-200 hover:bg-blue-600 hover:text-white text-slate-800 text-xs font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer">Từ trên cao</button>
+                </div>
+                <div class="flex items-center justify-between gap-2 border-t border-slate-200 pt-1.5">
+                    <span class="text-xs font-bold text-slate-600 px-1">Chân giậm nhảy:</span>
+                    <div class="flex gap-1">
+                        <button onclick="setTakeoffLeg('right')" id="btn-leg-right" class="bg-blue-600 text-white text-xs font-bold px-2.5 py-1 rounded-lg transition cursor-pointer">Chân Phải (Đà phải)</button>
+                        <button onclick="setTakeoffLeg('left')" id="btn-leg-left" class="bg-slate-200 text-slate-700 text-xs font-bold px-2.5 py-1 rounded-lg transition cursor-pointer">Chân Trái (Đà trái)</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Timeline & Media Controls -->
+        <div class="max-w-4xl w-full mx-auto glass-panel p-3 md:p-4 rounded-3xl shadow-2xl pointer-events-auto">
+            <!-- Thanh tiến trình 4 giai đoạn -->
+            <div class="grid grid-cols-4 gap-1.5 mb-2">
+                <button onclick="jumpToPhase(0)" id="phase-pill-0" class="phase-pill text-left p-2 rounded-xl bg-blue-600 text-white font-bold text-xs transition cursor-pointer">
+                    <div class="opacity-80 text-[10px]">Giai đoạn 1</div>
+                    <div class="truncate">1. Chạy đà</div>
+                </button>
+                <button onclick="jumpToPhase(1)" id="phase-pill-1" class="phase-pill text-left p-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
+                    <div class="opacity-80 text-[10px]">Giai đoạn 2</div>
+                    <div class="truncate">2. Giậm nhảy</div>
+                </button>
+                <button onclick="jumpToPhase(2)" id="phase-pill-2" class="phase-pill text-left p-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
+                    <div class="opacity-80 text-[10px]">Giai đoạn 3</div>
+                    <div class="truncate">3. Trên không</div>
+                </button>
+                <button onclick="jumpToPhase(3)" id="phase-pill-3" class="phase-pill text-left p-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
+                    <div class="opacity-80 text-[10px]">Giai đoạn 4</div>
+                    <div class="truncate">4. Rơi xuống cát</div>
+                </button>
+            </div>
+
+            <!-- Thanh trượt thời gian (Scrubber) -->
+            <div class="flex items-center gap-3 mb-3">
+                <input type="range" id="anim-scrubber" min="0" max="1000" value="0" oninput="scrubAnimation(this.value)" class="w-full h-2.5 bg-slate-300 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                <span id="anim-percent" class="text-xs font-extrabold text-slate-700 w-10 text-right">0%</span>
+            </div>
+
+            <!-- Các nút điều khiển phát -->
+            <div class="flex flex-wrap items-center justify-center gap-2 md:gap-3">
+                <button onclick="togglePlayPause()" id="btn-play-pause" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2.5 rounded-2xl shadow-md flex items-center gap-2 text-sm transition cursor-pointer">
+                    <span id="play-pause-icon">⏸️</span>
+                    <span id="play-pause-text">Tạm dừng</span>
+                </button>
+                <button onclick="replayAnimation()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2.5 rounded-2xl shadow-md flex items-center gap-2 text-sm transition cursor-pointer">
+                    <span>🔄</span>
+                    <span>Phát lại</span>
+                </button>
+                <button onclick="toggleSlowMotion()" id="btn-slow-mo" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-4 py-2.5 rounded-2xl shadow-md flex items-center gap-2 text-sm transition cursor-pointer">
+                    <span>🐢</span>
+                    <span id="slow-mo-text">Phát chậm (0.3x)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         3. BỐN TRẠM KHÁM PHÁ KĨ THUẬT (MODE: STATIONS)
+    ===================================================================== -->
+    <div id="ui-stations" class="hidden fixed inset-0 z-10 pointer-events-none flex flex-col justify-between pt-20 pb-4 px-3 md:px-6">
+        <!-- Chọn 4 trạm ở trên -->
+        <div class="max-w-4xl w-full mx-auto pointer-events-auto">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                <button onclick="selectStation(0)" id="station-btn-0" class="station-btn bg-blue-600 text-white p-3 rounded-2xl shadow-lg font-extrabold text-xs md:text-sm text-left border-2 border-amber-300 transition cursor-pointer">
+                    <div class="text-amber-300 text-[11px]">TRẠM 1</div>
+                    <div>🏃 Chạy đà</div>
+                </button>
+                <button onclick="selectStation(1)" id="station-btn-1" class="station-btn glass-panel text-slate-800 hover:bg-white p-3 rounded-2xl shadow-lg font-extrabold text-xs md:text-sm text-left border-2 border-transparent transition cursor-pointer">
+                    <div class="text-blue-600 text-[11px]">TRẠM 2</div>
+                    <div>⚡ Giậm nhảy</div>
+                </button>
+                <button onclick="selectStation(2)" id="station-btn-2" class="station-btn glass-panel text-slate-800 hover:bg-white p-3 rounded-2xl shadow-lg font-extrabold text-xs md:text-sm text-left border-2 border-transparent transition cursor-pointer">
+                    <div class="text-blue-600 text-[11px]">TRẠM 3</div>
+                    <div>🦅 Trên không</div>
+                </button>
+                <button onclick="selectStation(3)" id="station-btn-3" class="station-btn glass-panel text-slate-800 hover:bg-white p-3 rounded-2xl shadow-lg font-extrabold text-xs md:text-sm text-left border-2 border-transparent transition cursor-pointer">
+                    <div class="text-blue-600 text-[11px]">TRẠM 4</div>
+                    <div>🛡️ Rơi xuống cát</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Bảng chi tiết kĩ thuật & Chú thích tại trạm -->
+        <div class="max-w-5xl w-full mx-auto flex flex-col md:flex-row items-end justify-between gap-3">
+            <div class="glass-panel p-4 md:p-5 rounded-3xl shadow-2xl pointer-events-auto flex-1 border-t-4 border-amber-400">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 id="station-title" class="text-lg md:text-xl font-black text-blue-700">TRẠM 1: KĨ THUẬT CHẠY ĐÀ</h3>
+                    <span class="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full">Chuẩn SGK GDTC 9</span>
+                </div>
+                <ul id="station-points" class="space-y-1.5 text-xs md:text-sm text-slate-800 font-medium mb-3">
+                    <!-- Nội dung được cập nhật bằng JS -->
+                </ul>
+                <div class="bg-blue-50 border border-blue-200 p-2.5 rounded-xl text-xs text-blue-900 font-semibold flex items-center gap-2">
+                    <span>👁️</span>
+                    <span id="station-callout">Chú thích 3D: Đường chạy chếch xà 30°–40°, vạch đánh dấu 3 bước đà cuối.</span>
+                </div>
+            </div>
+
+            <!-- Điều khiển riêng tại trạm -->
+            <div class="glass-panel p-3 rounded-3xl shadow-2xl pointer-events-auto flex md:flex-col gap-2 w-full md:w-auto justify-center">
+                <button onclick="togglePlayPause()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs md:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                    <span class="st-play-icon">⏸️</span>
+                    <span class="st-play-text">Dừng / Chạy</span>
+                </button>
+                <button onclick="replayStation()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2.5 rounded-xl text-xs md:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                    <span>🔄</span>
+                    <span>Xem lại trạm</span>
+                </button>
+                <button onclick="toggleSlowMotion()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs md:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                    <span>🐢</span>
+                    <span class="st-slow-text">Phát chậm</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         4. PHÒNG PHÂN TÍCH LỖI SAI (MODE: ERRORS)
+    ===================================================================== -->
+    <div id="ui-errors" class="hidden fixed inset-0 z-10 pointer-events-none flex items-center justify-center pt-16 pb-4 px-3 md:px-6">
+        <div class="glass-panel max-w-5xl w-full max-h-[85vh] overflow-y-auto p-4 md:p-6 rounded-3xl shadow-2xl pointer-events-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 mb-4">
+                <div>
+                    <span class="bg-red-100 text-red-700 text-xs font-extrabold px-3 py-1 rounded-full uppercase">Phòng Phân Tích Kĩ Thuật</span>
+                    <h2 class="text-xl md:text-2xl font-black text-slate-900 mt-1">SO SÁNH TÌNH HUỐNG ĐÚNG & LỖI SAI THƯỜNG GẶP</h2>
+                </div>
+                <div class="flex gap-1.5" id="error-case-tabs">
+                    <!-- Tabs tình huống -->
+                </div>
+            </div>
+
+            <p id="error-scenario-prompt" class="text-sm md:text-base font-bold text-slate-800 mb-4 bg-slate-100 p-3 rounded-2xl">
+                Tình huống 1: Hãy quan sát hình minh họa kĩ thuật và chọn động tác ĐÚNG chuẩn SGK GDTC 9!
+            </p>
+
+            <!-- 2 Thẻ lựa chọn so sánh -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <!-- Lựa chọn A -->
+                <div onclick="selectErrorOption('A')" id="err-card-A" class="border-2 border-slate-300 hover:border-blue-500 bg-white rounded-2xl p-4 cursor-pointer transition shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="bg-slate-800 text-white font-black text-xs px-3 py-1 rounded-lg">PHƯƠNG ÁN A</span>
+                            <span id="err-badge-A" class="hidden text-xs font-extrabold px-2.5 py-1 rounded-lg"></span>
+                        </div>
+                        <div id="err-svg-A" class="w-full h-40 bg-sky-50 rounded-xl mb-3 flex items-center justify-center border border-sky-100 overflow-hidden"></div>
+                        <h4 id="err-title-A" class="font-extrabold text-base text-slate-900 mb-1"></h4>
+                        <p id="err-desc-A" class="text-xs md:text-sm text-slate-600"></p>
+                    </div>
+                    <button class="mt-3 w-full bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-800 font-bold py-2 rounded-xl text-xs transition">Chọn Phương Án A</button>
+                </div>
+
+                <!-- Lựa chọn B -->
+                <div onclick="selectErrorOption('B')" id="err-card-B" class="border-2 border-slate-300 hover:border-blue-500 bg-white rounded-2xl p-4 cursor-pointer transition shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="bg-slate-800 text-white font-black text-xs px-3 py-1 rounded-lg">PHƯƠNG ÁN B</span>
+                            <span id="err-badge-B" class="hidden text-xs font-extrabold px-2.5 py-1 rounded-lg"></span>
+                        </div>
+                        <div id="err-svg-B" class="w-full h-40 bg-sky-50 rounded-xl mb-3 flex items-center justify-center border border-sky-100 overflow-hidden"></div>
+                        <h4 id="err-title-B" class="font-extrabold text-base text-slate-900 mb-1"></h4>
+                        <p id="err-desc-B" class="text-xs md:text-sm text-slate-600"></p>
+                    </div>
+                    <button class="mt-3 w-full bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-800 font-bold py-2 rounded-xl text-xs transition">Chọn Phương Án B</button>
+                </div>
+            </div>
+
+            <!-- Hộp phản hồi & giải thích -->
+            <div id="error-feedback-box" class="hidden p-4 rounded-2xl border-2 mb-3">
+                <h4 id="error-feedback-title" class="font-black text-base mb-1"></h4>
+                <p id="error-feedback-text" class="text-xs md:text-sm leading-relaxed"></p>
+            </div>
+
+            <div class="flex justify-between items-center">
+                <button onclick="previewCorrectPoseIn3D()" class="bg-blue-100 hover:bg-blue-200 text-blue-800 font-bold px-4 py-2 rounded-xl text-xs md:text-sm transition cursor-pointer">
+                    👁️ Xem tư thế này trên mô hình 3D
+                </button>
+                <button onclick="nextErrorCase()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs md:text-sm shadow transition cursor-pointer">
+                    Tình huống tiếp theo ➡️
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         5. SÂN TẬP THỬ THÁCH (MODE: PRACTICE)
+    ===================================================================== -->
+    <div id="ui-practice" class="hidden fixed inset-0 z-10 pointer-events-none flex flex-col md:flex-row justify-between pt-20 pb-4 px-3 md:px-6 gap-4">
+        <!-- Bảng thiết lập & Thử thách bên trái -->
+        <div class="glass-panel p-4 md:p-5 rounded-3xl shadow-2xl pointer-events-auto w-full md:w-96 max-h-[82vh] overflow-y-auto flex flex-col justify-between">
+            <div>
+                <span class="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full uppercase">Thực Hành Tương Tác</span>
+                <h2 class="text-xl font-black text-slate-900 mt-1 mb-3">SÂN TẬP THỬ THÁCH</h2>
+
+                <!-- Bước 1: Chọn chân giậm nhảy -->
+                <div class="mb-4 bg-white p-3 rounded-2xl border border-slate-200">
+                    <label class="block text-xs font-extrabold text-slate-700 uppercase mb-2">1. Chọn chân giậm nhảy thuận:</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="practiceSetLeg('right')" id="prac-leg-right" class="bg-blue-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow transition cursor-pointer">
+                            🦶 Chân Phải
+                        </button>
+                        <button onclick="practiceSetLeg('left')" id="prac-leg-left" class="bg-slate-100 text-slate-700 font-bold py-2.5 px-3 rounded-xl text-xs transition cursor-pointer">
+                            🦶 Chân Trái
+                        </button>
+                    </div>
+                    <p id="prac-leg-info" class="text-xs text-blue-700 font-semibold mt-2 bg-blue-50 p-2 rounded-lg">
+                        ✅ Hướng chạy đà: Từ <strong>bên phải xà</strong> chếch góc <strong>35°</strong> (trong khoảng 30°–40°).
+                    </p>
+                </div>
+
+                <!-- Bước 2: Sắp xếp đúng trình tự 4 giai đoạn -->
+                <div class="mb-4 bg-white p-3 rounded-2xl border border-slate-200">
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-xs font-extrabold text-slate-700 uppercase">2. Chọn đúng trình tự 4 giai đoạn:</label>
+                        <button onclick="resetPracticeSequence()" class="text-xs text-red-600 font-bold hover:underline cursor-pointer">Làm lại</button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mb-2">Nhấn lần lượt các thẻ bên dưới theo đúng thứ tự từ 1 đến 4:</p>
+                    
+                    <!-- Các thẻ xáo trộn để học sinh bấm chọn -->
+                    <div id="prac-choices" class="grid grid-cols-2 gap-2 mb-3">
+                        <!-- Render bằng JS -->
+                    </div>
+
+                    <!-- Khung hiển thị thứ tự học sinh đã chọn -->
+                    <div class="bg-slate-100 p-2.5 rounded-xl min-h-[76px]">
+                        <div class="text-[11px] font-bold text-slate-500 mb-1">Trình tự bạn đã chọn:</div>
+                        <div id="prac-selected-list" class="flex flex-wrap gap-1.5">
+                            <span class="text-xs text-slate-400 italic">Chưa chọn giai đoạn nào...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phản hồi tức thì -->
+                <div id="prac-feedback" class="hidden p-3 rounded-2xl text-xs font-semibold mb-3"></div>
+            </div>
+
+            <button onclick="executePracticeJump()" id="btn-prac-jump" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black py-3.5 rounded-2xl shadow-lg text-sm transition cursor-pointer">
+                🚀 THỰC HIỆN CÚ NHẢY TRÊN SÂN 3D
+            </button>
+        </div>
+
+        <!-- Góc chỉ số kỹ thuật trực quan bên phải -->
+        <div class="glass-dark text-white p-4 rounded-3xl shadow-xl pointer-events-auto self-end md:self-start max-w-xs">
+            <div class="text-xs font-bold text-amber-400 uppercase mb-1">Thông số đường chạy 3D</div>
+            <div class="flex justify-between text-sm border-b border-white/10 py-1.5">
+                <span class="text-slate-300">Hướng chạy đà:</span>
+                <span id="hud-direction" class="font-extrabold text-emerald-400">Bên phải xà</span>
+            </div>
+            <div class="flex justify-between text-sm border-b border-white/10 py-1.5">
+                <span class="text-slate-300">Góc chạy đà:</span>
+                <span class="font-extrabold text-amber-300">35° (Chuẩn 30°–40°)</span>
+            </div>
+            <div class="flex justify-between text-sm py-1.5">
+                <span class="text-slate-300">Chân đá lăng:</span>
+                <span id="hud-swing-leg" class="font-extrabold text-sky-300">Chân Trái</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         6. ĐẤU TRƯỜNG KIẾN THỨC (MODE: ARENA)
+    ===================================================================== -->
+    <div id="ui-arena" class="hidden fixed inset-0 z-10 pointer-events-none flex items-center justify-center pt-16 pb-4 px-3 md:px-6">
+        <div class="glass-panel max-w-4xl w-full max-h-[86vh] overflow-y-auto p-4 md:p-6 rounded-3xl shadow-2xl pointer-events-auto">
+            <!-- Header Đấu trường -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 mb-4">
+                <div>
+                    <span id="arena-round-badge" class="bg-purple-600 text-white text-xs font-extrabold px-3 py-1 rounded-full uppercase">Vòng 1: Nhận diện kĩ thuật</span>
+                    <h2 class="text-xl md:text-2xl font-black text-slate-900 mt-1">ĐẤU TRƯỜNG KIẾN THỨC GDTC 9</h2>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="bg-amber-100 border border-amber-300 px-4 py-1.5 rounded-2xl text-center">
+                        <div class="text-[10px] font-bold text-amber-800 uppercase">Điểm số</div>
+                        <div id="arena-score" class="text-lg font-black text-amber-600">0 / 100</div>
+                    </div>
+                    <div class="bg-blue-100 border border-blue-300 px-4 py-1.5 rounded-2xl text-center">
+                        <div class="text-[10px] font-bold text-blue-800 uppercase">Câu hỏi</div>
+                        <div id="arena-progress" class="text-lg font-black text-blue-700">1 / 10</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thanh 3 vòng thi -->
+            <div class="grid grid-cols-3 gap-2 mb-4">
+                <div id="round-tab-1" class="p-2 rounded-xl bg-purple-600 text-white text-center text-xs font-bold">Vòng 1: Nhận diện (Câu 1-4)</div>
+                <div id="round-tab-2" class="p-2 rounded-xl bg-slate-200 text-slate-600 text-center text-xs font-bold">Vòng 2: Tìm lỗi sai (Câu 5-7)</div>
+                <div id="round-tab-3" class="p-2 rounded-xl bg-slate-200 text-slate-600 text-center text-xs font-bold">Vòng 3: Chinh phục (Câu 8-10)</div>
+            </div>
+
+            <!-- Nội dung câu hỏi -->
+            <div id="arena-quiz-body">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4 items-center">
+                    <!-- Hình minh họa trực quan SVG -->
+                    <div id="arena-illustration" class="md:col-span-1 h-40 bg-gradient-to-br from-blue-50 to-sky-100 rounded-2xl border border-blue-200 flex items-center justify-center p-2">
+                        <!-- SVG render động -->
+                    </div>
+                    <!-- Câu hỏi -->
+                    <div class="md:col-span-2">
+                        <h3 id="arena-question-text" class="text-base md:text-lg font-extrabold text-slate-900 leading-snug mb-3">
+                            Đang tải câu hỏi...
+                        </h3>
+                        <div id="arena-options" class="space-y-2">
+                            <!-- Các đáp án -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Giải thích đáp án -->
+                <div id="arena-explanation" class="hidden p-3.5 rounded-2xl text-xs md:text-sm mb-4"></div>
+
+                <div class="flex justify-end">
+                    <button onclick="nextArenaQuestion()" id="btn-arena-next" class="hidden bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-2.5 rounded-xl text-sm shadow transition cursor-pointer">
+                        Câu tiếp theo ➡️
+                    </button>
+                </div>
+            </div>
+
+            <!-- Màn hình tổng kết Đấu trường -->
+            <div id="arena-summary" class="hidden text-center py-6">
+                <div class="text-6xl mb-3">🏆</div>
+                <h3 class="text-2xl md:text-3xl font-black text-slate-900 mb-2">HOÀN THÀNH ĐẤU TRƯỜNG KIẾN THỨC!</h3>
+                <p id="arena-final-score" class="text-xl font-extrabold text-blue-600 mb-2">Tổng điểm: 100 / 100</p>
+                <p id="arena-final-rank" class="text-sm text-slate-600 max-w-md mx-auto mb-6 font-medium"></p>
+                <button onclick="restartArena()" class="bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black px-8 py-3 rounded-2xl shadow-lg text-base hover:scale-105 transition cursor-pointer">
+                    🔄 Thử thách lại từ đầu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MÃ NGUỒN JAVASCRIPT (THREE.JS 3D ENGINE + LOGIC CHUYÊN MÔN GDTC 9)
+    ===================================================================== -->
+    <script>
+        // =====================================================================
+        // 1. HỆ THỐNG ÂM THANH TỔNG HỢP (TONE.JS - KHÔNG PHỤ THUỘC URL NGOÀI)
+        // =====================================================================
+        let audioEnabled = false;
+        let bgmLoop = null;
+        let synth = null;
+        let fxSynth = null;
+
+        async function initAudio() {
+            if (synth) return;
+            await Tone.start();
+            synth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: "triangle" },
+                envelope: { attack: 0.02, decay: 0.1, sustain: 0.2, release: 0.5 }
+            }).toDestination();
+            synth.volume.value = -16;
+
+            fxSynth = new Tone.MembraneSynth().toDestination();
+            fxSynth.volume.value = -10;
+
+            // Nhạc nền thể thao năng động nhẹ nhàng
+            const notes = ["C4", "E4", "G4", "A4", "G4", "E4", "D4", "G4"];
+            let step = 0;
+            bgmLoop = new Tone.Loop((time) => {
+                if (audioEnabled) {
+                    synth.triggerAttackRelease(notes[step % notes.length], "8n", time);
+                    step++;
+                }
+            }, "4n");
+            Tone.Transport.bpm.value = 118;
+            Tone.Transport.start();
+            bgmLoop.start(0);
+        }
+
+        async function toggleAudio() {
+            await initAudio();
+            audioEnabled = !audioEnabled;
+            document.querySelectorAll('.audio-icon').forEach(el => el.textContent = audioEnabled ? '🔊' : '🔇');
+            document.querySelectorAll('.audio-label').forEach(el => el.textContent = audioEnabled ? 'Tắt âm thanh' : 'Bật âm thanh');
+            if (audioEnabled) playSound('click');
+        }
+
+        function playSound(type) {
+            if (!audioEnabled || !synth) return;
+            const now = Tone.now();
+            if (type === 'click') {
+                synth.triggerAttackRelease("G5", "32n", now);
+            } else if (type === 'step') {
+                fxSynth.triggerAttackRelease("C2", "16n", now);
+            } else if (type === 'jump') {
+                fxSynth.triggerAttackRelease("G2", "8n", now);
+                synth.triggerAttackRelease(["C5", "E5"], "16n", now + 0.05);
+            } else if (type === 'success') {
+                synth.triggerAttackRelease("C5", "16n", now);
+                synth.triggerAttackRelease("E5", "16n", now + 0.1);
+                synth.triggerAttackRelease("G5", "8n", now + 0.2);
+            } else if (type === 'error') {
+                synth.triggerAttackRelease("F3", "8n", now);
+                synth.triggerAttackRelease("E3", "4n", now + 0.15);
+            }
+        }
+
+        function showToast(msg, icon = 'ℹ️') {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-text').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            box.classList.remove('opacity-0', '-translate-y-4');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.add('opacity-0', '-translate-y-4');
+            }, 3000);
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        // =====================================================================
+        // 2. KHỞI TẠO KHÔNG GIAN SÂN VẬN ĐỘNG 3D (THREE.JS)
+        // =====================================================================
+        let scene, camera, renderer;
+        let athlete, bodyParts = {};
+        let barMesh, guideGroup;
+        let clock = new THREE.Clock();
+
+        // Trạng thái mô phỏng
+        let currentMode = 'intro'; // intro, full, stations, errors, practice, arena
+        let takeoffLeg = 'right';  // 'right' (chạy từ bên phải xà) hoặc 'left' (chạy từ bên trái xà)
+        let isPlaying = true;
+        let playbackSpeed = 1.0;   // 1.0 hoặc 0.3 (phát chậm)
+        let animProgress = 0.0;    // 0.0 -> 1.0 cho toàn bộ cú nhảy
+        let stationIndex = 0;      // 0..3 cho 4 trạm khám phá
+        let lastStepSoundT = -1;
+
+        // Điều khiển Camera Orbit thủ công mượt mà
+        let camSpherical = { radius: 8.5, theta: 0.45, phi: 1.15 };
+        let camTarget = new THREE.Vector3(0, 1.1, 0);
+        let isDragging = false;
+        let prevMouse = { x: 0, y: 0 };
+
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x7dd3fc); // Bầu trời xanh tươi sáng
+            scene.fog = new THREE.FogExp2(0xbae6fd, 0.012);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+            updateCameraPosition();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Ánh sáng tự nhiên ban ngày trên sân vận động
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4ade80, 0.75);
+            hemiLight.position.set(0, 30, 0);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+            dirLight.position.set(12, 22, 15);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 2048;
+            dirLight.shadow.mapSize.height = 2048;
+            dirLight.shadow.camera.near = 2;
+            dirLight.shadow.camera.far = 55;
+            const d = 14;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            scene.add(dirLight);
+
+            buildStadium();
+            buildHighJumpEquipment();
+            buildAthlete();
+            buildRunupGuides();
+
+            setupCameraControls(renderer.domElement);
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        // Xây dựng Sân vận động, đường chạy Tartan, cỏ xanh và khán đài
+        function buildStadium() {
+            // Mặt cỏ sân vận động
+            const grassGeo = new THREE.PlaneGeometry(120, 120);
+            const grassMat = new THREE.MeshLambertMaterial({ color: 0x22c55e });
+            const grass = new THREE.Mesh(grassGeo, grassMat);
+            grass.rotation.x = -Math.PI / 2;
+            grass.receiveShadow = true;
+            scene.add(grass);
+
+            // Khu vực đường chạy đà bán nguyệt (màu đỏ gạch Tartan)
+            const apronGeo = new THREE.CircleGeometry(14, 48, 0, Math.PI);
+            const apronMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
+            const apron = new THREE.Mesh(apronGeo, apronMat);
+            apron.rotation.x = -Math.PI / 2;
+            apron.position.set(0, 0.01, 0);
+            apron.receiveShadow = true;
+            scene.add(apron);
+
+            // Vạch kẻ trắng sân điền kinh
+            const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const baseLine = new THREE.Mesh(new THREE.PlaneGeometry(16, 0.08), lineMat);
+            baseLine.rotation.x = -Math.PI / 2;
+            baseLine.position.set(0, 0.015, 0);
+            scene.add(baseLine);
+
+            // Khán đài 3D xung quanh sân
+            const standColors = [0x2563eb, 0x3b82f6, 0xfacc15, 0xef4444];
+            for (let side = -1; side <= 1; side += 2) {
+                for (let row = 0; row < 5; row++) {
+                    const stepGeo = new THREE.BoxGeometry(42, 0.6, 1.2);
+                    const stepMat = new THREE.MeshLambertMaterial({ color: standColors[row % standColors.length] });
+                    const step = new THREE.Mesh(stepGeo, stepMat);
+                    step.position.set(side * (20 + row * 1.1), 0.3 + row * 0.6, -4);
+                    step.rotation.y = Math.PI / 2;
+                    step.receiveShadow = true;
+                    scene.add(step);
+                }
+            }
+            // Khán đài phía sau hố cát
+            for (let row = 0; row < 5; row++) {
+                const stepGeo = new THREE.BoxGeometry(46, 0.6, 1.2);
+                const stepMat = new THREE.MeshLambertMaterial({ color: standColors[(row + 1) % standColors.length] });
+                const step = new THREE.Mesh(stepGeo, stepMat);
+                step.position.set(0, 0.3 + row * 0.6, -18 - row * 1.1);
+                step.receiveShadow = true;
+                scene.add(step);
+            }
+        }
+
+        // Xây dựng Cột xà, Xà ngang và Đệm/Hố cát tiếp đất
+        function buildHighJumpEquipment() {
+            // Đệm / Hố cát tiếp đất phía sau xà (Z < 0)
+            const matBase = new THREE.Mesh(
+                new THREE.BoxGeometry(4.4, 0.45, 2.8),
+                new THREE.MeshLambertMaterial({ color: 0x0284c7 })
+            );
+            matBase.position.set(0, 0.225, -1.65);
+            matBase.castShadow = true;
+            matBase.receiveShadow = true;
+            scene.add(matBase);
+
+            // Lớp phủ an toàn màu vàng/xanh trên đệm
+            const matTop = new THREE.Mesh(
+                new THREE.BoxGeometry(4.3, 0.08, 2.7),
+                new THREE.MeshLambertMaterial({ color: 0xfacc15 })
+            );
+            matTop.position.set(0, 0.46, -1.65);
+            matTop.receiveShadow = true;
+            scene.add(matTop);
+
+            // Hai cột xà tại X = -2.0 và X = +2.0, Z = 0
+            const postMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.3 });
+            const baseMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+
+            [-2.0, 2.0].forEach(xPos => {
+                // Chân đế cột
+                const base = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 0.45), baseMat);
+                base.position.set(xPos, 0.05, 0);
+                base.castShadow = true;
+                scene.add(base);
+
+                // Thân cột có vạch chia độ cao
+                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 16), postMat);
+                post.position.set(xPos, 1.1, 0);
+                post.castShadow = true;
+                scene.add(post);
+
+                // Giá đỡ xà ở độ cao Y = 1.25m (tầm nhảy THCS chuẩn)
+                const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.12), baseMat);
+                bracket.position.set(xPos + (xPos < 0 ? 0.05 : -0.05), 1.25, 0);
+                scene.add(bracket);
+            });
+
+            // Xà ngang (nằm dọc trục X, từ -2.0 đến +2.0 tại Y = 1.27m, Z = 0)
+            const barGeo = new THREE.CylinderGeometry(0.018, 0.018, 4.0, 16);
+            barGeo.rotateZ(Math.PI / 2);
+            const barMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.2 });
+            barMesh = new THREE.Mesh(barGeo, barMat);
+            barMesh.position.set(0, 1.27, 0);
+            barMesh.castShadow = true;
+            scene.add(barMesh);
+        }
+
+        // Xây dựng Vận động viên 3D khớp nối giải phẫu chuẩn xác
+        function buildAthlete() {
+            athlete = new THREE.Group();
+            scene.add(athlete);
+
+            const skinMat = new THREE.MeshLambertMaterial({ color: 0xfdba74 });
+            const shirtMat = new THREE.MeshLambertMaterial({ color: 0xef4444 }); // Áo thi đấu đỏ nổi bật
+            const shortsMat = new THREE.MeshLambertMaterial({ color: 0x1e3a8a }); // Quần thể thao xanh đậm
+            const shoeMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+            const hairMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+
+            // Khung chậu (Hips - gốc điều khiển trọng tâm)
+            const hips = new THREE.Group();
+            hips.position.y = 0.95;
+            athlete.add(hips);
+            bodyParts.hips = hips;
+
+            const pelvisMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.13, 0.18, 16), shortsMat);
+            pelvisMesh.castShadow = true;
+            hips.add(pelvisMesh);
+
+            // Thân trên (Torso)
+            const torso = new THREE.Group();
+            torso.position.y = 0.08;
+            hips.add(torso);
+            bodyParts.torso = torso;
+
+            const chestMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.44, 16), shirtMat);
+            chestMesh.position.y = 0.22;
+            chestMesh.castShadow = true;
+            torso.add(chestMesh);
+
+            // Đầu & Cổ (Head)
+            const headGroup = new THREE.Group();
+            headGroup.position.y = 0.48;
+            torso.add(headGroup);
+            bodyParts.head = headGroup;
+
+            const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 20), skinMat);
+            headMesh.position.y = 0.11;
+            headMesh.castShadow = true;
+            headGroup.add(headMesh);
+
+            const hairMesh = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+            hairMesh.position.y = 0.12;
+            headGroup.add(hairMesh);
+
+            // Mắt để dễ nhận biết hướng nhìn của VĐV
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+            const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), eyeMat);
+            eyeL.position.set(-0.04, 0.12, 0.11);
+            const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), eyeMat);
+            eyeR.position.set(0.04, 0.12, 0.11);
+            headGroup.add(eyeL, eyeR);
+
+            // Hàm tạo Tay (Trái / Phải)
+            function createArm(side) {
+                const s = side === 'left' ? -1 : 1;
+                const shoulder = new THREE.Group();
+                shoulder.position.set(s * 0.19, 0.40, 0);
+                torso.add(shoulder);
+
+                const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.28, 12), skinMat);
+                upperArm.position.y = -0.14;
+                upperArm.castShadow = true;
+                shoulder.add(upperArm);
+
+                const elbow = new THREE.Group();
+                elbow.position.y = -0.28;
+                shoulder.add(elbow);
+
+                const foreArm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.032, 0.26, 12), skinMat);
+                foreArm.position.y = -0.13;
+                foreArm.castShadow = true;
+                elbow.add(foreArm);
+
+                return { shoulder, elbow };
+            }
+
+            bodyParts.leftArm = createArm('left');
+            bodyParts.rightArm = createArm('right');
+
+            // Hàm tạo Chân (Trái / Phải)
+            function createLeg(side) {
+                const s = side === 'left' ? -1 : 1;
+                const hipJoint = new THREE.Group();
+                hipJoint.position.set(s * 0.09, -0.05, 0);
+                hips.add(hipJoint);
+
+                // Đùi
+                const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.058, 0.42, 14), shortsMat);
+                thigh.position.y = -0.21;
+                thigh.castShadow = true;
+                hipJoint.add(thigh);
+
+                // Khớp gối
+                const knee = new THREE.Group();
+                knee.position.y = -0.42;
+                hipJoint.add(knee);
+
+                // Cẳng chân
+                const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.042, 0.42, 14), skinMat);
+                shin.position.y = -0.21;
+                shin.castShadow = true;
+                knee.add(shin);
+
+                // Cổ chân & Bàn chân
+                const ankle = new THREE.Group();
+                ankle.position.y = -0.42;
+                knee.add(ankle);
+
+                const foot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.22), shoeMat);
+                foot.position.set(0, -0.03, 0.06);
+                foot.castShadow = true;
+                ankle.add(foot);
+
+                return { hip: hipJoint, knee, ankle };
+            }
+
+            bodyParts.leftLeg = createLeg('left');
+            bodyParts.rightLeg = createLeg('right');
+        }
+
+        // Xây dựng chỉ dẫn 3D trên mặt sân (Đường chạy đà chếch 35 độ, góc đo, vạch 3 bước cuối)
+        function buildRunupGuides() {
+            if (guideGroup) scene.remove(guideGroup);
+            guideGroup = new THREE.Group();
+            scene.add(guideGroup);
+
+            // Theo SGK GDTC 9:
+            // Chân phải giậm nhảy -> chạy đà từ bên phải xà (X > 0, Z > 0)
+            // Chân trái giậm nhảy -> chạy đà từ bên trái xà (X < 0, Z > 0)
+            const dirSign = takeoffLeg === 'right' ? 1 : -1;
+            const angleDeg = 35; // Góc chếch với xà trong khoảng 30-40 độ
+            const angleRad = THREE.MathUtils.degToRad(angleDeg);
+
+            // Điểm giậm nhảy chuẩn trước xà
+            const takeoffPos = new THREE.Vector3(dirSign * 0.35, 0.02, 0.65);
+            const runLength = 6.5;
+
+            // Vector hướng ngược về điểm xuất phát chạy đà
+            const backDir = new THREE.Vector3(
+                dirSign * Math.cos(angleRad),
+                0,
+                Math.sin(angleRad)
+            ).normalize();
+
+            const startPos = takeoffPos.clone().addScaledVector(backDir, runLength);
+
+            // Vẽ dải đường chạy đà màu vàng nổi bật
+            const midPos = takeoffPos.clone().add(startPos).multiplyScalar(0.5);
+            const pathGeo = new THREE.PlaneGeometry(0.55, runLength);
+            pathGeo.rotateX(-Math.PI / 2);
+            const pathMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.45 });
+            const pathMesh = new THREE.Mesh(pathGeo, pathMat);
+            pathMesh.position.copy(midPos);
+            pathMesh.lookAt(takeoffPos);
+            guideGroup.add(pathMesh);
+
+            // Vạch đánh dấu 3 bước đà cuối (Bước 3 ngắn nhất để hạ trọng tâm!)
+            const stepDistances = [0, 0.85, 1.95, 3.15]; // Bước cuối = 0.85m (ngắn nhất), bước 2 = 1.1m, bước 1 = 1.2m
+            stepDistances.forEach((dist, idx) => {
+                const markPos = takeoffPos.clone().addScaledVector(backDir, dist);
+                const markGeo = new THREE.CircleGeometry(idx === 0 ? 0.22 : 0.14, 24);
+                markGeo.rotateX(-Math.PI / 2);
+                const markMat = new THREE.MeshBasicMaterial({
+                    color: idx === 0 ? 0xef4444 : (idx === 1 ? 0x10b981 : 0xffffff)
+                });
+                const mark = new THREE.Mesh(markGeo, markMat);
+                mark.position.copy(markPos);
+                mark.position.y = 0.025;
+                guideGroup.add(mark);
+            });
+
+            // Cung tròn hiển thị góc 35 độ so với đường chiếu của xà
+            const arcCurve = new THREE.ArcCurve(
+                takeoffPos.x, takeoffPos.z,
+                1.4,
+                dirSign === 1 ? 0 : Math.PI - angleRad,
+                dirSign === 1 ? angleRad : Math.PI,
+                false
+            );
+            const arcPoints = arcCurve.getPoints(24).map(p => new THREE.Vector3(p.x, 0.03, p.y));
+            const arcGeo = new THREE.BufferGeometry().setFromPoints(arcPoints);
+            const arcLine = new THREE.Line(arcGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, linewidth: 3 }));
+            guideGroup.add(arcLine);
+        }
+
+        // =====================================================================
+        // 3. ĐỘNG HỌC CHÍNH XÁC KĨ THUẬT NHẢY CAO KIỂU NẰM NGHIÊNG (SGK GDTC 9)
+        // =====================================================================
+        function lerp(a, b, t) { return a + (b - a) * t; }
+        function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+        function smoothstep(t) { return t * t * (3 - 2 * t); }
+
+        function updateAthletePose(t) {
+            // t từ 0.0 đến 1.0:
+            // [0.00 - 0.38]: Giai đoạn 1 - Chạy đà (chạy chếch 35 độ, 3 bước cuối hạ trọng tâm)
+            // [0.38 - 0.52]: Giai đoạn 2 - Giậm nhảy (tiếp gót -> cả bàn chân, đá lăng mạnh + đánh tay)
+            // [0.52 - 0.80]: Giai đoạn 3 - Trên không (nằm nghiêng trên xà, chân lăng duỗi thẳng xoay bàn chân về xà, chân giậm co sát, tay cùng bên giậm ép sát thân)
+            // [0.80 - 1.00]: Giai đoạn 4 - Rơi xuống cát/đệm (xoay người xuống, chân giậm chạm trước khuỵu gối giảm chấn)
+
+            const dirSign = takeoffLeg === 'right' ? 1 : -1; // 1: chạy từ phải sang trái; -1: chạy từ trái sang phải
+            const isRightTakeoff = takeoffLeg === 'right';
+            const jumpLeg = isRightTakeoff ? bodyParts.rightLeg : bodyParts.leftLeg;
+            const swingLeg = isRightTakeoff ? bodyParts.leftLeg : bodyParts.rightLeg;
+            const jumpArm = isRightTakeoff ? bodyParts.rightArm : bodyParts.leftArm;
+            const swingArm = isRightTakeoff ? bodyParts.leftArm : bodyParts.rightArm;
+
+            const angleRad = THREE.MathUtils.degToRad(35);
+            const takeoffPos = new THREE.Vector3(dirSign * 0.35, 0, 0.65);
+            const runDir = new THREE.Vector3(-dirSign * Math.cos(angleRad), 0, -Math.sin(angleRad)).normalize();
+            const startPos = takeoffPos.clone().addScaledVector(runDir, -6.2);
+
+            // Reset các góc xoay cơ bản trước khi tính toán
+            athlete.rotation.set(0, 0, 0);
+            bodyParts.hips.rotation.set(0, 0, 0);
+            bodyParts.torso.rotation.set(0, 0, 0);
+            bodyParts.head.rotation.set(0, 0, 0);
+
+            if (t < 0.38) {
+                // --- GIAI ĐOẠN 1: CHẠY ĐÀ ---
+                const p = t / 0.38;
+                const pos = startPos.clone().lerp(takeoffPos, p);
+                athlete.position.copy(pos);
+
+                // Hướng mặt theo đường chạy đà
+                const yaw = Math.atan2(runDir.x, runDir.z);
+                athlete.rotation.y = yaw;
+
+                // Chu kỳ bước chạy (4 nhịp bước, 3 bước cuối hạ dần trọng tâm)
+                const stridePhase = p * Math.PI * 5;
+                const lowerCenter = p > 0.55 ? smoothstep((p - 0.55) / 0.45) * 0.14 : 0;
+                bodyParts.hips.position.y = 0.95 - lowerCenter + Math.abs(Math.sin(stridePhase)) * 0.04;
+
+                // Thân hơi ngả về trước khi chạy đà, chuẩn bị ngả nhẹ sau ở bước cuối
+                bodyParts.torso.rotation.x = lerp(0.18, -0.06, smoothstep(p));
+
+                // Chuyển động chân chạy đà tự nhiên
+                const s1 = Math.sin(stridePhase);
+                const s2 = Math.sin(stridePhase + Math.PI);
+                jumpLeg.hip.rotation.x = s1 * 0.65 - lowerCenter * 1.8;
+                jumpLeg.knee.rotation.x = Math.max(0, -s1 * 0.9) + lowerCenter * 2.5;
+                jumpLeg.ankle.rotation.x = 0;
+
+                swingLeg.hip.rotation.x = s2 * 0.65 - lowerCenter * 1.5;
+                swingLeg.knee.rotation.x = Math.max(0, -s2 * 0.9) + lowerCenter * 2.0;
+                swingLeg.ankle.rotation.x = 0;
+
+                // Đánh tay phối hợp nhịp chạy
+                jumpArm.shoulder.rotation.x = s2 * 0.6;
+                jumpArm.elbow.rotation.x = -0.8;
+                swingArm.shoulder.rotation.x = s1 * 0.6;
+                swingArm.elbow.rotation.x = -0.8;
+
+                // Âm thanh tiếng bước chân
+                const stepIdx = Math.floor(p * 5);
+                if (isPlaying && stepIdx !== lastStepSoundT && stepIdx > 0) {
+                    lastStepSoundT = stepIdx;
+                    playSound('step');
+                }
+
+            } else if (t < 0.52) {
+                // --- GIAI ĐOẠN 2: GIẬM NHẢY ---
+                // Chân giậm tiếp đất bằng gót -> cả bàn chân, khuỵu gối tích lực rồi bật duỗi thẳng
+                // Phối hợp đá lăng mạnh chân lăng lên cao và đánh hai tay lên
+                const p = (t - 0.38) / 0.14;
+                const sp = smoothstep(p);
+
+                athlete.position.copy(takeoffPos);
+                athlete.position.z = lerp(takeoffPos.z, 0.45, sp);
+                athlete.position.x = lerp(takeoffPos.x, dirSign * 0.22, sp);
+
+                const yaw = Math.atan2(runDir.x, runDir.z);
+                athlete.rotation.y = yaw;
+
+                // Hạ thấp trọng tâm sâu ở nửa đầu (tiếp gót -> cả bàn chân) rồi bật mạnh ở nửa sau
+                const dip = Math.sin(p * Math.PI);
+                bodyParts.hips.position.y = 0.80 - dip * 0.14 + (p > 0.5 ? (p - 0.5) * 0.55 : 0);
+
+                // Chân giậm: tiếp gót (ankle < 0) rồi lăn cả bàn chân, sau đó đạp duỗi thẳng
+                jumpLeg.hip.rotation.x = lerp(-0.35, 0.25, sp);
+                jumpLeg.knee.rotation.x = p < 0.5 ? lerp(0.2, 0.75, p * 2) : lerp(0.75, 0.05, (p - 0.5) * 2);
+                jumpLeg.ankle.rotation.x = p < 0.35 ? -0.35 : lerp(0, 0.45, (p - 0.35) / 0.65);
+
+                // Chân lăng: đá lăng mạnh từ sau ra trước lên cao (gập gối tự nhiên khi đá lăng)
+                swingLeg.hip.rotation.x = lerp(0.4, -1.35, sp);
+                swingLeg.knee.rotation.x = lerp(0.3, 0.75, sp);
+                swingLeg.ankle.rotation.x = 0.2;
+
+                // Hai tay đánh mạnh từ sau ra trước lên ngang vai/đầu để hỗ trợ bật cao
+                jumpArm.shoulder.rotation.x = lerp(0.5, -1.6, sp);
+                jumpArm.elbow.rotation.x = lerp(-0.5, -0.7, sp);
+                swingArm.shoulder.rotation.x = lerp(0.4, -1.8, sp);
+                swingArm.elbow.rotation.x = lerp(-0.5, -0.6, sp);
+
+                bodyParts.torso.rotation.x = lerp(-0.12, 0.05, sp);
+
+                if (isPlaying && lastStepSoundT !== 99 && p > 0.45) {
+                    lastStepSoundT = 99;
+                    playSound('jump');
+                }
+
+            } else if (t < 0.80) {
+                // --- GIAI ĐOẠN 3: TRÊN KHÔNG (TƯ THẾ NẰM NGHIÊNG TRÊN XÀ CHUẨN SGK) ---
+                // 1) Rời đất: thân hơi nghiêng về phía xà, chân lăng & 2 tay ở trên cao, chân giậm duỗi thẳng ở dưới.
+                // 2) Đỉnh cao trên xà: chân giậm co nhanh thu sát chân lăng; chân lăng duỗi thẳng & xoay bàn chân về phía xà tạo tư thế NẰM NGHIÊNG trên xà; tay cùng bên chân giậm ép sát thân người!
+                const p = (t - 0.52) / 0.28;
+                const peak = Math.sin(p * Math.PI); // Đạt đỉnh tại p = 0.5
+
+                // Quỹ đạo bay parabol qua xà (từ Z = 0.45 qua Z = 0 đến Z = -0.95)
+                athlete.position.x = lerp(dirSign * 0.22, -dirSign * 0.25, p);
+                athlete.position.z = lerp(0.45, -0.95, p);
+                // Độ cao trọng tâm đạt đỉnh ~1.58m để cơ thể nằm nghiêng qua xà 1.27m sạch sẽ
+                athlete.position.y = 0.25 + peak * 0.62;
+                bodyParts.hips.position.y = 0.95;
+
+                // Xoay thân người thành tư thế NẰM NGHIÊNG song song với xà ngang
+                // Nếu giậm chân phải (đà bên phải), khi qua xà sườn phải hướng về phía xà
+                const baseYaw = Math.atan2(runDir.x, runDir.z);
+                const sideYaw = dirSign * Math.PI * 0.48; // Xoay ngang song song xà
+                athlete.rotation.y = lerp(baseYaw, sideYaw, smoothstep(clamp01(p * 1.4)));
+
+                // Nghiêng thân ngang (Roll Z) tạo tư thế nằm nghiêng trên xà
+                const rollAngle = dirSign * (Math.PI * 0.46) * Math.sin(clamp01(p * 1.15) * Math.PI * 0.85);
+                athlete.rotation.z = rollAngle;
+                athlete.rotation.x = lerp(0.1, -0.15, p);
+
+                if (p < 0.35) {
+                    // Vừa rời đất: chân lăng & 2 tay ở trên cao, chân giậm duỗi thẳng ở dưới
+                    const p1 = p / 0.35;
+                    swingLeg.hip.rotation.x = -1.35;
+                    swingLeg.knee.rotation.x = lerp(0.7, 0.1, p1);
+                    jumpLeg.hip.rotation.x = 0.15;
+                    jumpLeg.knee.rotation.x = 0.05;
+
+                    jumpArm.shoulder.rotation.x = -1.6;
+                    swingArm.shoulder.rotation.x = -1.8;
+                } else {
+                    // Trên đỉnh xà: chân giậm co nhanh thu sát chân lăng; chân lăng duỗi thẳng & xoay bàn chân về phía xà
+                    const p2 = clamp01((p - 0.35) / 0.45);
+                    const sp2 = smoothstep(p2);
+
+                    // Chân lăng duỗi thẳng qua xà, xoay bàn chân về phía xà
+                    swingLeg.hip.rotation.x = lerp(-1.35, -1.15, sp2);
+                    swingLeg.knee.rotation.x = 0.05;
+                    swingLeg.hip.rotation.z = -dirSign * 0.15;
+                    swingLeg.ankle.rotation.y = -dirSign * 0.45; // Xoay bàn chân về phía xà
+
+                    // Chân giậm co nhanh thu sát vào chân lăng
+                    jumpLeg.hip.rotation.x = lerp(0.15, -0.95, sp2);
+                    jumpLeg.knee.rotation.x = lerp(0.05, 1.35, sp2); // Co gối thu sát
+                    jumpLeg.hip.rotation.z = dirSign * 0.12;
+
+                    // Tay cùng bên chân giậm (jumpArm) ÉP SÁT THÂN NGƯỜI!
+                    jumpArm.shoulder.rotation.x = lerp(-1.6, 0.05, sp2);
+                    jumpArm.shoulder.rotation.z = dirSign * 0.08;
+                    jumpArm.elbow.rotation.x = lerp(-0.7, -0.15, sp2);
+
+                    // Tay còn lại (tay bên chân lăng) vươn qua xà
+                    swingArm.shoulder.rotation.x = lerp(-1.8, -2.2, sp2);
+                    swingArm.elbow.rotation.x = -0.25;
+                }
+
+            } else {
+                // --- GIAI ĐOẠN 4: RƠI XUỐNG CÁT / ĐỆM ---
+                // Khi qua xà, xoay nhanh thân người xuống dưới; chân giậm và hai tay duỗi nhanh chuẩn bị chạm cát.
+                // Khi chân giậm chạm cát/đệm, chủ động khuỵu gối để giảm chấn động.
+                const p = (t - 0.80) / 0.20;
+                const sp = smoothstep(p);
+
+                athlete.position.x = lerp(-dirSign * 0.25, -dirSign * 0.45, sp);
+                athlete.position.z = lerp(-0.95, -1.45, sp);
+
+                // Hạ độ cao xuống mặt đệm/cát (Y đệm = 0.48m)
+                const landingImpact = p > 0.55 ? smoothstep((p - 0.55) / 0.45) : 0;
+                athlete.position.y = lerp(0.25, 0.48, clamp01(p * 1.6));
+
+                // Xoay nhanh thân người úp/hướng xuống dưới cát/đệm để tiếp đất an toàn
+                athlete.rotation.z = lerp(dirSign * Math.PI * 0.42, 0, sp);
+                athlete.rotation.y = lerp(dirSign * Math.PI * 0.48, Math.PI, sp);
+                bodyParts.torso.rotation.x = lerp(0.1, 0.45, landingImpact);
+
+                // Chủ động khuỵu gối để giảm chấn động khi chạm cát/đệm
+                bodyParts.hips.position.y = 0.95 - landingImpact * 0.36;
+
+                // Chân giậm duỗi chuẩn bị chạm đất trước, sau đó khuỵu gối giảm chấn
+                jumpLeg.hip.rotation.x = lerp(-0.4, -0.95, landingImpact);
+                jumpLeg.knee.rotation.x = lerp(0.25, 1.45, landingImpact);
+                jumpLeg.ankle.rotation.x = lerp(0.2, -0.35, landingImpact);
+
+                // Chân lăng phối hợp khuỵu gối giữ thăng bằng
+                swingLeg.hip.rotation.x = lerp(-0.6, -0.85, landingImpact);
+                swingLeg.knee.rotation.x = lerp(0.2, 1.35, landingImpact);
+
+                // Hai tay duỗi ra trước/xuống giữ thăng bằng khi tiếp đất
+                jumpArm.shoulder.rotation.x = lerp(-0.2, -0.95, sp);
+                jumpArm.elbow.rotation.x = -0.3;
+                swingArm.shoulder.rotation.x = lerp(-1.8, -0.95, sp);
+                swingArm.elbow.rotation.x = -0.3;
+
+                if (isPlaying && lastStepSoundT !== 100 && p > 0.55) {
+                    lastStepSoundT = 100;
+                    playSound('step');
+                }
+            }
+        }
+
+        // =====================================================================
+        // 4. ĐIỀU KHIỂN CAMERA & VÒNG LẶP RENDER 3D
+        // =====================================================================
+        function updateCameraPosition() {
+            const sinPhi = Math.sin(camSpherical.phi);
+            camera.position.x = camTarget.x + camSpherical.radius * sinPhi * Math.sin(camSpherical.theta);
+            camera.position.y = camTarget.y + camSpherical.radius * Math.cos(camSpherical.phi);
+            camera.position.z = camTarget.z + camSpherical.radius * sinPhi * Math.cos(camSpherical.theta);
+            camera.lookAt(camTarget);
+        }
+
+        function setCameraPreset(preset) {
+            playSound('click');
+            const s = takeoffLeg === 'right' ? 1 : -1;
+            if (preset === 'overview') {
+                camSpherical = { radius: 8.2, theta: s * 0.55, phi: 1.15 };
+                camTarget.set(0, 1.1, -0.2);
+            } else if (preset === 'front') {
+                camSpherical = { radius: 6.5, theta: 0, phi: 1.25 };
+                camTarget.set(0, 1.2, 0);
+            } else if (preset === 'side') {
+                camSpherical = { radius: 5.5, theta: s * 1.52, phi: 1.28 };
+                camTarget.set(0, 1.25, -0.2);
+            } else if (preset === 'top') {
+                camSpherical = { radius: 7.5, theta: 0, phi: 0.35 };
+                camTarget.set(0, 0.8, -0.4);
+            }
+            updateCameraPosition();
+        }
+
+        function setupCameraControls(dom) {
+            dom.addEventListener('mousedown', e => {
+                isDragging = true;
+                prevMouse = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('mouseup', () => isDragging = false);
+            window.addEventListener('mousemove', e => {
+                if (!isDragging) return;
+                const dx = e.clientX - prevMouse.x;
+                const dy = e.clientY - prevMouse.y;
+                prevMouse = { x: e.clientX, y: e.clientY };
+                camSpherical.theta -= dx * 0.007;
+                camSpherical.phi = Math.max(0.2, Math.min(1.48, camSpherical.phi - dy * 0.007));
+                updateCameraPosition();
+            });
+            dom.addEventListener('wheel', e => {
+                camSpherical.radius = Math.max(3.5, Math.min(18, camSpherical.radius + e.deltaY * 0.005));
+                updateCameraPosition();
+            }, { passive: true });
+
+            // Hỗ trợ cảm ứng (Touch)
+            dom.addEventListener('touchstart', e => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }
+            }, { passive: true });
+            dom.addEventListener('touchend', () => isDragging = false);
+            dom.addEventListener('touchmove', e => {
+                if (!isDragging || e.touches.length !== 1) return;
+                const dx = e.touches[0].clientX - prevMouse.x;
+                const dy = e.touches[0].clientY - prevMouse.y;
+                prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                camSpherical.theta -= dx * 0.008;
+                camSpherical.phi = Math.max(0.2, Math.min(1.48, camSpherical.phi - dy * 0.008));
+                updateCameraPosition();
+            }, { passive: true });
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Vòng lặp hoạt ảnh chính
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = clock.getDelta();
+
+            if (currentMode === 'intro') {
+                // Xoay nhẹ camera quanh sân vận động và cho VĐV biểu diễn liên tục
+                camSpherical.theta += dt * 0.15;
+                updateCameraPosition();
+                animProgress = (animProgress + dt * 0.22) % 1.0;
+                updateAthletePose(animProgress);
+            } else if (currentMode === 'full' || currentMode === 'practice') {
+                if (isPlaying) {
+                    animProgress += dt * 0.24 * playbackSpeed;
+                    if (animProgress >= 1.0) {
+                        animProgress = 0.0;
+                        lastStepSoundT = -1;
+                        if (currentMode === 'practice') {
+                            isPlaying = false;
+                            animProgress = 0.98;
+                            showToast('Tuyệt vời! Bạn đã hoàn thành cú nhảy chuẩn kĩ thuật!', '🏅');
+                        }
+                    }
+                }
+                updateAthletePose(animProgress);
+                if (currentMode === 'full') updateFullModeHUD();
+            } else if (currentMode === 'stations') {
+                // Mỗi trạm lặp lại đúng khoảng thời gian của giai đoạn đó
+                const ranges = [
+                    [0.00, 0.38], // Trạm 1: Chạy đà
+                    [0.38, 0.52], // Trạm 2: Giậm nhảy
+                    [0.52, 0.80], // Trạm 3: Trên không
+                    [0.80, 1.00]  // Trạm 4: Rơi xuống cát
+                ];
+                const [startT, endT] = ranges[stationIndex];
+                if (isPlaying) {
+                    animProgress += dt * 0.18 * playbackSpeed;
+                    if (animProgress > endT || animProgress < startT) {
+                        animProgress = startT;
+                        lastStepSoundT = -1;
+                    }
+                }
+                updateAthletePose(animProgress);
+            } else if (currentMode === 'errors' || currentMode === 'arena') {
+                // Giữ tư thế minh họa trên không chuẩn xác để học sinh quan sát
+                updateAthletePose(0.66);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // =====================================================================
+        // 5. LOGIC ĐIỀU HƯỚNG & MÀN HÌNH TOÀN BỘ KĨ THUẬT
+        // =====================================================================
+        function startExploration() {
+            playSound('success');
+            document.getElementById('screen-intro').classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                document.getElementById('screen-intro').classList.add('hidden');
+            }, 450);
+            document.getElementById('main-header').classList.remove('hidden');
+            switchMode('full');
+        }
+
+        function returnToIntro() {
+            playSound('click');
+            currentMode = 'intro';
+            document.getElementById('main-header').classList.add('hidden');
+            ['ui-full', 'ui-stations', 'ui-errors', 'ui-practice', 'ui-arena'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            const intro = document.getElementById('screen-intro');
+            intro.classList.remove('hidden', 'pointer-events-none');
+            setTimeout(() => intro.classList.remove('opacity-0'), 20);
+        }
+
+        function switchMode(mode) {
+            playSound('click');
+            currentMode = mode;
+
+            // Ẩn tất cả UI con
+            ['ui-full', 'ui-stations', 'ui-errors', 'ui-practice', 'ui-arena'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+
+            // Cập nhật trạng thái nút điều hướng
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'text-white', 'shadow');
+                btn.classList.add('text-slate-200');
+            });
+            const activeTab = document.getElementById('nav-' + mode);
+            if (activeTab) {
+                activeTab.classList.add('bg-blue-600', 'text-white', 'shadow');
+                activeTab.classList.remove('text-slate-200');
+            }
+
+            // Hiển thị UI tương ứng
+            document.getElementById('ui-' + mode).classList.remove('hidden');
+
+            if (mode === 'full') {
+                animProgress = 0;
+                isPlaying = true;
+                updatePlayButtonUI();
+                setCameraPreset('overview');
+            } else if (mode === 'stations') {
+                selectStation(0);
+            } else if (mode === 'errors') {
+                initErrorRoom();
+                setCameraPreset('side');
+            } else if (mode === 'practice') {
+                initPracticeMode();
+                setCameraPreset('overview');
+            } else if (mode === 'arena') {
+                initArenaMode();
+                setCameraPreset('front');
+            }
+        }
+
+        function setTakeoffLeg(leg) {
+            playSound('click');
+            takeoffLeg = leg;
+            buildRunupGuides();
+
+            const isRight = leg === 'right';
+            document.getElementById('btn-leg-right').className = isRight
+                ? 'bg-blue-600 text-white text-xs font-bold px-2.5 py-1 rounded-lg transition cursor-pointer'
+                : 'bg-slate-200 text-slate-700 text-xs font-bold px-2.5 py-1 rounded-lg transition cursor-pointer';
+            document.getElementById('btn-leg-left').className = !isRight
+                ? 'bg-blue-600 text-white text-xs font-bold px-2.5 py-1 rounded-lg transition cursor-pointer'
+                : 'bg-slate-200 text-slate-700 text-xs font-bold px-2.5 py-1 rounded-lg transition cursor-pointer';
+            document.getElementById('full-leg-label').textContent = isRight ? 'Chân Phải' : 'Chân Trái';
+
+            setCameraPreset('overview');
+            showToast(isRight ? 'Chân giậm PHẢI: Chạy đà từ bên phải xà (30°–40°)' : 'Chân giậm TRÁI: Chạy đà từ bên trái xà (30°–40°)', '🦶');
+        }
+
+        function updateFullModeHUD() {
+            const scrubber = document.getElementById('anim-scrubber');
+            scrubber.value = Math.round(animProgress * 1000);
+            document.getElementById('anim-percent').textContent = Math.round(animProgress * 100) + '%';
+
+            let phaseIdx = 0;
+            if (animProgress >= 0.80) phaseIdx = 3;
+            else if (animProgress >= 0.52) phaseIdx = 2;
+            else if (animProgress >= 0.38) phaseIdx = 1;
+
+            const sideText = takeoffLeg === 'right' ? 'bên phải xà' : 'bên trái xà';
+            const phasesData = [
+                {
+                    badge: 'Giai đoạn 1/4',
+                    title: '1. CHẠY ĐÀ',
+                    desc: `Chạy đà từ ${sideText} theo góc chếch 30°–40°. Tốc độ tăng dần, 3 bước cuối bước thứ 3 ngắn nhất để hạ thấp trọng tâm.`
+                },
+                {
+                    badge: 'Giai đoạn 2/4',
+                    title: '2. GIẬM NHẢY',
+                    desc: 'Chân giậm tiếp đất nhanh, mạnh bằng gót rồi chuyển cả bàn chân. Đạp duỗi mạnh phối hợp đá lăng chân lăng và đánh hai tay lên cao.'
+                },
+                {
+                    badge: 'Giai đoạn 3/4',
+                    title: '3. TRÊN KHÔNG',
+                    desc: 'Thân nghiêng về phía xà. Chân giậm co nhanh thu sát chân lăng; chân lăng duỗi thẳng xoay bàn chân về xà tạo tư thế nằm nghiêng; tay cùng bên chân giậm ép sát thân.'
+                },
+                {
+                    badge: 'Giai đoạn 4/4',
+                    title: '4. RƠI XUỐNG CÁT (ĐỆM)',
+                    desc: 'Qua xà xoay nhanh thân người xuống dưới; chân giậm và hai tay duỗi chuẩn bị chạm cát. Chạm cát bằng chân giậm và chủ động khuỵu gối giảm chấn động.'
+                }
+            ];
+
+            const info = phasesData[phaseIdx];
+            document.getElementById('full-phase-badge').textContent = info.badge;
+            document.getElementById('full-phase-title').textContent = info.title;
+            document.getElementById('full-phase-desc').textContent = info.desc;
+
+            // Highlight thanh tiến trình 4 giai đoạn
+            for (let i = 0; i < 4; i++) {
+                const pill = document.getElementById('phase-pill-' + i);
+                if (i === phaseIdx) {
+                    pill.className = 'phase-pill text-left p-2 rounded-xl bg-blue-600 text-white font-bold text-xs shadow-md scale-[1.02] transition cursor-pointer';
+                } else {
+                    pill.className = 'phase-pill text-left p-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer';
+                }
+            }
+        }
+
+        function jumpToPhase(idx) {
+            playSound('click');
+            const starts = [0.0, 0.39, 0.54, 0.81];
+            animProgress = starts[idx];
+            lastStepSoundT = -1;
+            updateAthletePose(animProgress);
+            updateFullModeHUD();
+        }
+
+        function scrubAnimation(val) {
+            isPlaying = false;
+            updatePlayButtonUI();
+            animProgress = val / 1000;
+            updateAthletePose(animProgress);
+            updateFullModeHUD();
+        }
+
+        function togglePlayPause() {
+            playSound('click');
+            isPlaying = !isPlaying;
+            updatePlayButtonUI();
+        }
+
+        function updatePlayButtonUI() {
+            document.getElementById('play-pause-icon').textContent = isPlaying ? '⏸️' : '▶️';
+            document.getElementById('play-pause-text').textContent = isPlaying ? 'Tạm dừng' : 'Tiếp tục';
+            document.querySelectorAll('.st-play-icon').forEach(el => el.textContent = isPlaying ? '⏸️' : '▶️');
+            document.querySelectorAll('.st-play-text').forEach(el => el.textContent = isPlaying ? 'Tạm dừng' : 'Tiếp tục');
+        }
+
+        function replayAnimation() {
+            playSound('click');
+            animProgress = 0;
+            lastStepSoundT = -1;
+            isPlaying = true;
+            updatePlayButtonUI();
+        }
+
+        function toggleSlowMotion() {
+            playSound('click');
+            playbackSpeed = playbackSpeed === 1.0 ? 0.3 : 1.0;
+            const isSlow = playbackSpeed < 1.0;
+            document.getElementById('slow-mo-text').textContent = isSlow ? 'Tốc độ chuẩn (1.0x)' : 'Phát chậm (0.3x)';
+            document.getElementById('btn-slow-mo').classList.toggle('bg-orange-500', isSlow);
+            document.querySelectorAll('.st-slow-text').forEach(el => el.textContent = isSlow ? 'Tốc độ chuẩn' : 'Phát chậm');
+            showToast(isSlow ? 'Đã bật chế độ quay chậm 0.3x để quan sát chi tiết' : 'Đã trở về tốc độ chuẩn 1.0x', '🐢');
+        }
+
+        // =====================================================================
+        // 6. LOGIC BỐN TRẠM KHÁM PHÁ KĨ THUẬT
+        // =====================================================================
+        const STATIONS_DATA = [
+            {
+                title: 'TRẠM 1: KĨ THUẬT CHẠY ĐÀ',
+                startT: 0.0,
+                cam: 'overview',
+                points: [
+                    '• Hướng chạy đà: Chân phải giậm nhảy chạy từ bên phải xà; chân trái giậm nhảy chạy từ bên trái xà.',
+                    '• Góc chạy đà chếch với mặt phẳng xà ngang khoảng 30°–40°.',
+                    '• Tốc độ tăng dần đều; trong 3 bước đà cuối, bước thứ 3 ngắn nhất để hạ thấp trọng tâm, chuẩn bị giậm nhảy.'
+                ],
+                callout: 'Chú thích 3D: Đường chạy màu vàng chếch 35° so với xà. Chấm đỏ là điểm đặt chân giậm nhảy.'
+            },
+            {
+                title: 'TRẠM 2: KĨ THUẬT GIẬM NHẢY',
+                startT: 0.38,
+                cam: 'side',
+                points: [
+                    '• Chân giậm nhảy đặt vào điểm giậm nhanh, mạnh bằng gót chân, sau đó chuyển nhanh sang cả bàn chân.',
+                    '• Khuỵu gối tích lực rồi đạp duỗi thẳng hết các khớp cổ chân, gối, hông theo hướng lên cao.',
+                    '• Phối hợp đồng bộ với động tác đá lăng mạnh chân lăng lên cao và đánh hai tay từ sau ra trước lên trên.'
+                ],
+                callout: 'Chú thích 3D: Quan sát cổ chân tiếp gót -> cả bàn chân và biên độ đá lăng chân kết hợp đánh tay.'
+            },
+            {
+                title: 'TRẠM 3: KĨ THUẬT TRÊN KHÔNG',
+                startT: 0.52,
+                cam: 'front',
+                points: [
+                    '• Khi chân giậm rời đất, thân hơi nghiêng về phía xà; chân lăng và hai tay ở trên cao, chân giậm duỗi thẳng ở dưới.',
+                    '• Lên gần điểm cao nhất: chân giậm co nhanh thu sát chân lăng; chân lăng duỗi thẳng và xoay bàn chân về phía xà tạo tư thế nằm nghiêng trên xà.',
+                    '• Tay cùng bên chân giậm ép sát vào thân người để không chạm xà.'
+                ],
+                callout: 'Chú thích 3D: Tư thế nằm nghiêng song song xà ngang, tay cùng bên chân giậm ép sát thân!'
+            },
+            {
+                title: 'TRẠM 4: KĨ THUẬT RƠI XUỐNG CÁT (ĐỆM)',
+                startT: 0.80,
+                cam: 'side',
+                points: [
+                    '• Khi cơ thể đã qua xà, chủ động xoay nhanh thân người hướng xuống dưới mặt cát/đệm.',
+                    '• Chân giậm và hai tay duỗi nhanh về phía trước/xuống dưới để chuẩn bị tiếp đất.',
+                    '• Khi chân giậm chạm cát (đệm), chủ động khuỵu gối sâu để giảm chấn động và giữ thăng bằng.'
+                ],
+                callout: 'Chú thích 3D: Tiếp đất bằng chân giậm trước, khớp gối khuỵu sâu giảm lực va chạm an toàn.'
+            }
+        ];
+
+        function selectStation(idx) {
+            playSound('click');
+            stationIndex = idx;
+            const data = STATIONS_DATA[idx];
+            animProgress = data.startT;
+            isPlaying = true;
+            updatePlayButtonUI();
+            setCameraPreset(data.cam);
+
+            for (let i = 0; i < 4; i++) {
+                const btn = document.getElementById('station-btn-' + i);
+                if (i === idx) {
+                    btn.className = 'station-btn bg-blue-600 text-white p-3 rounded-2xl shadow-lg font-extrabold text-xs md:text-sm text-left border-2 border-amber-300 transition cursor-pointer';
+                } else {
+                    btn.className = 'station-btn glass-panel text-slate-800 hover:bg-white p-3 rounded-2xl shadow-lg font-extrabold text-xs md:text-sm text-left border-2 border-transparent transition cursor-pointer';
+                }
+            }
+
+            document.getElementById('station-title').textContent = data.title;
+            document.getElementById('station-points').innerHTML = data.points.map(p => `<li>${p}</li>`).join('');
+            document.getElementById('station-callout').textContent = data.callout;
+        }
+
+        function replayStation() {
+            playSound('click');
+            animProgress = STATIONS_DATA[stationIndex].startT;
+            lastStepSoundT = -1;
+            isPlaying = true;
+            updatePlayButtonUI();
+        }
+
+        // =====================================================================
+        // 7. PHÒNG PHÂN TÍCH LỖI SAI (CHUẨN SGK GDTC 9)
+        // =====================================================================
+        const ERROR_CASES = [
+            {
+                id: 0,
+                tab: 'Tình huống 1: Góc & Hướng chạy đà',
+                prompt: 'Tình huống 1: Vận động viên giậm nhảy bằng CHÂN PHẢI. Hãy chọn hướng và góc chạy đà ĐÚNG theo SGK GDTC 9!',
+                poseT: 0.15,
+                correct: 'A',
+                optA: {
+                    title: 'Chạy đà từ bên phải xà, góc chếch 30°–40°',
+                    desc: 'Điểm xuất phát nằm bên phải (theo chiều nhìn vào xà), đường chạy tạo với xà một góc nhọn khoảng 30°–40°.',
+                    svg: `<svg viewBox="0 0 240 130" class="w-full h-full">
+                            <line x1="30" y1="30" x2="210" y2="30" stroke="#f97316" stroke-width="5" stroke-linecap="round"/>
+                            <text x="120" y="20" font-size="11" font-weight="bold" fill="#334155" text-anchor="middle">XÀ NGANG</text>
+                            <line x1="205" y1="115" x2="135" y2="42" stroke="#16a34a" stroke-width="4" stroke-dasharray="6,4"/>
+                            <circle cx="135" cy="42" r="5" fill="#16a34a"/>
+                            <path d="M 165 30 A 30 30 0 0 1 157 52" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+                            <text x="182" y="52" font-size="12" font-weight="bold" fill="#2563eb">30°–40°</text>
+                            <text x="180" y="105" font-size="11" font-weight="bold" fill="#16a34a">Bên phải xà</text>
+                          </svg>`
+                },
+                optB: {
+                    title: 'Chạy đà từ bên trái xà hoặc chạy vuông góc 90°',
+                    desc: 'Giậm nhảy bằng chân phải nhưng lại chạy đà từ bên trái xà hoặc chạy thẳng góc 90° vào giữa xà.',
+                    svg: `<svg viewBox="0 0 240 130" class="w-full h-full">
+                            <line x1="30" y1="30" x2="210" y2="30" stroke="#f97316" stroke-width="5" stroke-linecap="round"/>
+                            <text x="120" y="20" font-size="11" font-weight="bold" fill="#334155" text-anchor="middle">XÀ NGANG</text>
+                            <line x1="40" y1="115" x2="110" y2="42" stroke="#dc2626" stroke-width="4" stroke-dasharray="6,4"/>
+                            <text x="55" y="105" font-size="11" font-weight="bold" fill="#dc2626">Sai bên đà (Trái)</text>
+                            <line x1="120" y1="115" x2="120" y2="42" stroke="#dc2626" stroke-width="3" stroke-dasharray="3,3"/>
+                            <text x="155" y="85" font-size="11" font-weight="bold" fill="#dc2626">Góc 90° (Sai)</text>
+                          </svg>`
+                },
+                explanation: 'Theo SGK GDTC 9: Chân phải giậm nhảy phải chạy đà từ bên phải xà (chân trái giậm nhảy chạy từ bên trái xà) với góc chếch 30°–40° để tạo thuận lợi cho động tác đá lăng và xoay thân nằm nghiêng qua xà.'
+            },
+            {
+                id: 1,
+                tab: 'Tình huống 2: Đặt chân giậm nhảy',
+                prompt: 'Tình huống 2: Ở bước giậm nhảy cuối cùng, bàn chân giậm tiếp đất như thế nào là ĐÚNG kĩ thuật?',
+                poseT: 0.43,
+                correct: 'B',
+                optA: {
+                    title: 'Tiếp đất bằng mũi bàn chân trước, người đổ về trước',
+                    desc: 'Đặt mũi chân giậm xuống trước làm thân người lao nhanh về phía xà, không biến tốc độ ngang thành lực bật lên cao.',
+                    svg: `<svg viewBox="0 0 240 130" class="w-full h-full">
+                            <line x1="20" y1="105" x2="220" y2="105" stroke="#64748b" stroke-width="3"/>
+                            <line x1="115" y1="35" x2="95" y2="95" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/>
+                            <ellipse cx="105" cy="98" rx="18" ry="6" transform="rotate(25 105 98)" fill="#dc2626"/>
+                            <text x="120" y="25" font-size="11" font-weight="bold" fill="#dc2626" text-anchor="middle">Chạm mũi chân (Dễ chạm xà)</text>
+                          </svg>`
+                },
+                optB: {
+                    title: 'Tiếp đất nhanh, mạnh bằng gót rồi chuyển cả bàn chân',
+                    desc: 'Chân giậm vươn ra đặt gót chạm đất trước, lăn nhanh sang cả bàn chân kết hợp khuỵu gối tích lực và đá lăng bật lên cao.',
+                    svg: `<svg viewBox="0 0 240 130" class="w-full h-full">
+                            <line x1="20" y1="105" x2="220" y2="105" stroke="#64748b" stroke-width="3"/>
+                            <line x1="95" y1="35" x2="115" y2="96" stroke="#16a34a" stroke-width="6" stroke-linecap="round"/>
+                            <ellipse cx="125" cy="96" rx="18" ry="6" transform="rotate(-22 125 96)" fill="#16a34a"/>
+                            <circle cx="111" cy="102" r="5" fill="#facc15"/>
+                            <text x="120" y="25" font-size="11" font-weight="bold" fill="#16a34a" text-anchor="middle">Gót chạm trước -> Cả bàn chân</text>
+                          </svg>`
+                },
+                explanation: 'Chân giậm tiếp đất nhanh, mạnh bằng gót rồi chuyển nhanh thành cả bàn chân giúp hãm tốc độ nằm ngang một cách hợp lý, chuyển hóa thành lực bật thẳng đứng đưa cơ thể lên cao.'
+            },
+            {
+                id: 2,
+                tab: 'Tình huống 3: Tư thế trên không',
+                prompt: 'Tình huống 3: Khi ở điểm cao nhất trên xà trong kĩ thuật nhảy cao kiểu nằm nghiêng, tư thế tay và chân nào là ĐÚNG?',
+                poseT: 0.66,
+                correct: 'A',
+                optA: {
+                    title: 'Nằm nghiêng trên xà, tay cùng bên chân giậm ép sát thân',
+                    desc: 'Chân lăng duỗi thẳng xoay bàn chân về phía xà; chân giậm co nhanh thu sát chân lăng; tay cùng bên chân giậm ép sát thân người.',
+                    svg: `<svg viewBox="0 0 240 130" class="w-full h-full">
+                            <line x1="30" y1="85" x2="210" y2="85" stroke="#f97316" stroke-width="5"/>
+                            <line x1="65" y1="62" x2="145" y2="62" stroke="#16a34a" stroke-width="8" stroke-linecap="round"/>
+                            <circle cx="158" cy="60" r="10" fill="#16a34a"/>
+                            <line x1="75" y1="66" x2="135" y2="68" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/>
+                            <text x="120" y="30" font-size="11" font-weight="bold" fill="#16a34a" text-anchor="middle">Nằm nghiêng • Tay ép sát thân</text>
+                          </svg>`
+                },
+                optB: {
+                    title: 'Tay cùng bên chân giậm buông thõng hoặc vung thấp dưới xà',
+                    desc: 'Cơ thể đã qua xà nhưng tay cùng bên chân giậm buông lỏng xuống dưới làm vướng và rơi xà ngang.',
+                    svg: `<svg viewBox="0 0 240 130" class="w-full h-full">
+                            <line x1="30" y1="85" x2="210" y2="85" stroke="#f97316" stroke-width="5"/>
+                            <line x1="65" y1="62" x2="145" y2="62" stroke="#dc2626" stroke-width="8" stroke-linecap="round"/>
+                            <circle cx="158" cy="60" r="10" fill="#dc2626"/>
+                            <line x1="125" y1="64" x2="125" y2="105" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
+                            <text x="120" y="30" font-size="11" font-weight="bold" fill="#dc2626" text-anchor="middle">Lỗi: Tay buông thõng chạm xà</text>
+                          </svg>`
+                },
+                explanation: 'Khi đạt điểm cao nhất trên xà, chân lăng duỗi thẳng và xoay bàn chân về phía xà tạo tư thế nằm nghiêng; chân giậm co nhanh thu sát chân lăng; tay cùng bên chân giậm phải ép sát thân người để tránh làm rơi xà.'
+            },
+            {
+                id: 3,
+                tab: 'Tình huống 4: Rơi xuống cát (đệm)',
+                prompt: 'Tình huống 4: Khi rơi xuống cát (hoặc đệm), động tác tiếp đất nào đảm bảo đúng kĩ thuật và an toàn?',
+                poseT: 0.92,
+                correct: 'B',
+                optA: {
+                    title: 'Giữ thẳng cứng hai chân khi chạm cát/đệm',
+                    desc: 'Tiếp đất trong tư thế thẳng đơ khớp gối, dễ gây chấn thương khớp gối, cổ chân và cột sống.',
+                    svg: `<svg viewBox="0 0 240 130" class="w-full h-full">
+                            <rect x="30" y="100" width="180" height="18" rx="4" fill="#38bdf8"/>
+                            <line x1="120" y1="30" x2="120" y2="100" stroke="#dc2626" stroke-width="7" stroke-linecap="round"/>
+                            <circle cx="120" cy="22" r="9" fill="#dc2626"/>
+                            <text x="120" y="12" font-size="10" font-weight="bold" fill="#dc2626" text-anchor="middle">Sai: Thẳng cứng chân</text>
+                          </svg>`
+                },
+                optB: {
+                    title: 'Chân giậm chạm trước, chủ động khuỵu gối giảm chấn động',
+                    desc: 'Xoay nhanh thân xuống dưới, chân giậm và hai tay duỗi chuẩn bị; khi chân giậm chạm cát chủ động khuỵu gối giảm chấn động.',
+                    svg: `<svg viewBox="0 0 240 130" class="w-full h-full">
+                            <rect x="30" y="100" width="180" height="18" rx="4" fill="#38bdf8"/>
+                            <polyline points="115,42 105,68 128,82 118,100" fill="none" stroke="#16a34a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="118" cy="32" r="9" fill="#16a34a"/>
+                            <text x="120" y="16" font-size="10" font-weight="bold" fill="#16a34a" text-anchor="middle">Đúng: Khuỵu gối giảm chấn động</text>
+                          </svg>`
+                },
+                explanation: 'Sau khi qua xà, vận động viên xoay nhanh thân người xuống dưới, chân giậm chạm cát/đệm trước và chủ động khuỵu gối để hoãn xung, giảm chấn động an toàn.'
+            }
+        ];
+
+        let currentErrorIdx = 0;
+
+        function initErrorRoom() {
+            const tabsBox = document.getElementById('error-case-tabs');
+            tabsBox.innerHTML = ERROR_CASES.map((c, idx) => `
+                <button onclick="loadErrorCase(${idx})" id="err-tab-${idx}" class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${idx === 0 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700'}">
+                    TH ${idx + 1}
+                </button>
+            `).join('');
+            loadErrorCase(0);
+        }
+
+        function loadErrorCase(idx) {
+            currentErrorIdx = idx;
+            const c = ERROR_CASES[idx];
+
+            ERROR_CASES.forEach((_, i) => {
+                const t = document.getElementById('err-tab-' + i);
+                t.className = `px-2.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${i === idx ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700'}`;
+            });
+
+            document.getElementById('error-scenario-prompt').textContent = c.prompt;
+            document.getElementById('err-svg-A').innerHTML = c.optA.svg;
+            document.getElementById('err-title-A').textContent = c.optA.title;
+            document.getElementById('err-desc-A').textContent = c.optA.desc;
+
+            document.getElementById('err-svg-B').innerHTML = c.optB.svg;
+            document.getElementById('err-title-B').textContent = c.optB.title;
+            document.getElementById('err-desc-B').textContent = c.optB.desc;
+
+            // Reset thẻ
+            ['A', 'B'].forEach(opt => {
+                const card = document.getElementById('err-card-' + opt);
+                card.className = 'border-2 border-slate-300 hover:border-blue-500 bg-white rounded-2xl p-4 cursor-pointer transition shadow-sm flex flex-col justify-between';
+                const badge = document.getElementById('err-badge-' + opt);
+                badge.classList.add('hidden');
+            });
+            document.getElementById('error-feedback-box').classList.add('hidden');
+        }
+
+        function selectErrorOption(choice) {
+            const c = ERROR_CASES[currentErrorIdx];
+            const isCorrect = choice === c.correct;
+            playSound(isCorrect ? 'success' : 'error');
+
+            ['A', 'B'].forEach(opt => {
+                const card = document.getElementById('err-card-' + opt);
+                const badge = document.getElementById('err-badge-' + opt);
+                badge.classList.remove('hidden');
+
+                if (opt === c.correct) {
+                    card.className = 'border-4 border-emerald-500 bg-emerald-50/70 rounded-2xl p-4 cursor-pointer transition shadow-md flex flex-col justify-between';
+                    badge.className = 'bg-emerald-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg';
+                    badge.textContent = '✅ KĨ THUẬT ĐÚNG';
+                } else {
+                    card.className = 'border-2 border-red-400 bg-red-50/60 rounded-2xl p-4 cursor-pointer transition opacity-85 flex flex-col justify-between';
+                    badge.className = 'bg-red-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg';
+                    badge.textContent = '❌ LỖI SAI';
+                }
+            });
+
+            const fbBox = document.getElementById('error-feedback-box');
+            fbBox.classList.remove('hidden');
+            fbBox.className = isCorrect
+                ? 'p-4 rounded-2xl border-2 border-emerald-400 bg-emerald-50 text-emerald-950 mb-3'
+                : 'p-4 rounded-2xl border-2 border-amber-400 bg-amber-50 text-amber-950 mb-3';
+            document.getElementById('error-feedback-title').textContent = isCorrect
+                ? '🎉 Chính xác! Bạn đã nhận diện đúng kĩ thuật chuẩn.'
+                : '⚠️ Chưa chính xác! Hãy xem giải thích kĩ thuật chuẩn bên dưới:';
+            document.getElementById('error-feedback-text').textContent = c.explanation;
+        }
+
+        function previewCorrectPoseIn3D() {
+            const poseT = ERROR_CASES[currentErrorIdx].poseT;
+            switchMode('full');
+            isPlaying = false;
+            updatePlayButtonUI();
+            animProgress = poseT;
+            updateAthletePose(animProgress);
+            updateFullModeHUD();
+            showToast('Đang hiển thị tư thế chuẩn trên mô hình 3D!', '👁️');
+        }
+
+        function nextErrorCase() {
+            playSound('click');
+            loadErrorCase((currentErrorIdx + 1) % ERROR_CASES.length);
+        }
+
+        // =====================================================================
+        // 8. SÂN TẬP THỬ THÁCH (MODE: PRACTICE)
+        // =====================================================================
+        const PRACTICE_STAGES = [
+            { id: 1, label: 'Chạy đà (30°–40°)' },
+            { id: 2, label: 'Giậm nhảy' },
+            { id: 3, label: 'Trên không (Nằm nghiêng)' },
+            { id: 4, label: 'Rơi xuống cát (đệm)' }
+        ];
+        let pracSelectedOrder = [];
+
+        function initPracticeMode() {
+            isPlaying = false;
+            animProgress = 0;
+            updateAthletePose(0);
+            practiceSetLeg(takeoffLeg);
+            resetPracticeSequence();
+        }
+
+        function practiceSetLeg(leg) {
+            playSound('click');
+            takeoffLeg = leg;
+            buildRunupGuides();
+            animProgress = 0;
+            updateAthletePose(0);
+
+            const isRight = leg === 'right';
+            document.getElementById('prac-leg-right').className = isRight
+                ? 'bg-blue-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow transition cursor-pointer'
+                : 'bg-slate-100 text-slate-700 font-bold py-2.5 px-3 rounded-xl text-xs transition cursor-pointer';
+            document.getElementById('prac-leg-left').className = !isRight
+                ? 'bg-blue-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow transition cursor-pointer'
+                : 'bg-slate-100 text-slate-700 font-bold py-2.5 px-3 rounded-xl text-xs transition cursor-pointer';
+
+            document.getElementById('prac-leg-info').innerHTML = isRight
+                ? '✅ Hướng chạy đà: Từ <strong>bên phải xà</strong> chếch góc <strong>35°</strong> (30°–40°).'
+                : '✅ Hướng chạy đà: Từ <strong>bên trái xà</strong> chếch góc <strong>35°</strong> (30°–40°).';
+
+            document.getElementById('hud-direction').textContent = isRight ? 'Bên phải xà' : 'Bên trái xà';
+            document.getElementById('hud-swing-leg').textContent = isRight ? 'Chân Trái' : 'Chân Phải';
+        }
+
+        function resetPracticeSequence() {
+            pracSelectedOrder = [];
+            const shuffled = [...PRACTICE_STAGES].sort(() => Math.random() - 0.5);
+            const choicesDiv = document.getElementById('prac-choices');
+            choicesDiv.innerHTML = shuffled.map(st => `
+                <button onclick="pickPracticeStage(${st.id})" id="prac-choice-${st.id}" class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-900 font-bold p-2 rounded-xl text-xs text-left transition cursor-pointer">
+                    + ${st.label}
+                </button>
+            `).join('');
+            renderPracticeSelected();
+            document.getElementById('prac-feedback').classList.add('hidden');
+        }
+
+        function pickPracticeStage(id) {
+            if (pracSelectedOrder.includes(id)) return;
+            const expectedNext = pracSelectedOrder.length + 1;
+            const fb = document.getElementById('prac-feedback');
+            fb.classList.remove('hidden');
+
+            if (id === expectedNext) {
+                playSound('click');
+                pracSelectedOrder.push(id);
+                const btn = document.getElementById('prac-choice-' + id);
+                btn.disabled = true;
+                btn.classList.add('opacity-40', 'cursor-not-allowed');
+                renderPracticeSelected();
+
+                if (pracSelectedOrder.length === 4) {
+                    playSound('success');
+                    fb.className = 'p-3 rounded-2xl text-xs font-bold mb-3 bg-emerald-100 text-emerald-900 border border-emerald-300';
+                    fb.textContent = '🎉 Xuất sắc! Bạn đã sắp xếp chính xác 4 giai đoạn: Chạy đà → Giậm nhảy → Trên không → Rơi xuống cát (đệm). Nhấn nút bên dưới để thực hiện cú nhảy!';
+                } else {
+                    fb.className = 'p-3 rounded-2xl text-xs font-semibold mb-3 bg-blue-100 text-blue-900';
+                    fb.textContent = `👍 Đúng giai đoạn ${expectedNext}! Hãy chọn tiếp giai đoạn ${expectedNext + 1}.`;
+                }
+            } else {
+                playSound('error');
+                fb.className = 'p-3 rounded-2xl text-xs font-bold mb-3 bg-red-100 text-red-900 border border-red-300';
+                fb.textContent = `❌ Chưa đúng thứ tự! Giai đoạn thứ ${expectedNext} phải là "${PRACTICE_STAGES[expectedNext - 1].label}".`;
+            }
+        }
+
+        function renderPracticeSelected() {
+            const box = document.getElementById('prac-selected-list');
+            if (pracSelectedOrder.length === 0) {
+                box.innerHTML = '<span class="text-xs text-slate-400 italic">Chưa chọn giai đoạn nào...</span>';
+                return;
+            }
+            box.innerHTML = pracSelectedOrder.map((id, idx) => {
+                const item = PRACTICE_STAGES.find(s => s.id === id);
+                return `<span class="bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">${idx + 1}. ${item.label}</span>`;
+            }).join('');
+        }
+
+        function executePracticeJump() {
+            if (pracSelectedOrder.length < 4) {
+                playSound('error');
+                showToast('Hãy chọn đủ 4 giai đoạn theo đúng thứ tự trước khi thực hiện cú nhảy!', '⚠️');
+                return;
+            }
+            playSound('jump');
+            animProgress = 0;
+            lastStepSoundT = -1;
+            playbackSpeed = 1.0;
+            isPlaying = true;
+            showToast('Vận động viên đang thực hiện cú nhảy theo thiết lập của bạn!', '🏃');
+        }
+
+        // =====================================================================
+        // 9. ĐẤU TRƯỜNG KIẾN THỨC (3 VÒNG - 10 CÂU HỎI CHUẨN SGK GDTC 9)
+        // =====================================================================
+        const ARENA_QUESTIONS = [
+            // --- VÒNG 1: NHẬN DIỆN KĨ THUẬT (Câu 1 - 4) ---
+            {
+                round: 1,
+                roundTitle: 'Vòng 1: Nhận diện kĩ thuật',
+                q: 'Câu 1: Kĩ thuật nhảy cao kiểu nằm nghiêng gồm mấy giai đoạn cơ bản theo thứ tự nào?',
+                options: [
+                    '3 giai đoạn: Chạy đà – Giậm nhảy – Tiếp đất',
+                    '4 giai đoạn: Chạy đà – Giậm nhảy – Trên không – Rơi xuống cát (đệm)',
+                    '4 giai đoạn: Chuẩn bị – Chạy đà – Bay trên không – Đứng dậy',
+                    '5 giai đoạn: Xuất phát – Tăng tốc – Giậm nhảy – Trên không – Tiếp đất'
+                ],
+                ans: 1,
+                exp: 'Theo SGK GDTC 9 (Kết nối tri thức), nhảy cao kiểu nằm nghiêng gồm 4 giai đoạn: Chạy đà – Giậm nhảy – Trên không – Rơi xuống cát (đệm).',
+                svg: `<svg viewBox="0 0 160 120" class="w-full h-full"><text x="80" y="45" font-size="14" font-weight="900" fill="#1d4ed8" text-anchor="middle">4 GIAI ĐOẠN</text><rect x="15" y="60" width="28" height="24" rx="6" fill="#3b82f6"/><text x="29" y="76" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">1</text><rect x="49" y="60" width="28" height="24" rx="6" fill="#2563eb"/><text x="63" y="76" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">2</text><rect x="83" y="60" width="28" height="24" rx="6" fill="#1d4ed8"/><text x="97" y="76" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">3</text><rect x="117" y="60" width="28" height="24" rx="6" fill="#1e40af"/><text x="131" y="76" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">4</text></svg>`
+            },
+            {
+                round: 1,
+                roundTitle: 'Vòng 1: Nhận diện kĩ thuật',
+                q: 'Câu 2: Nếu vận động viên giậm nhảy bằng CHÂN TRÁI, hướng chạy đà đúng (theo chiều nhìn vào xà) là từ phía nào?',
+                options: [
+                    'Chạy đà từ bên phải xà',
+                    'Chạy đà thẳng góc 90° ở chính giữa xà',
+                    'Chạy đà từ bên trái xà',
+                    'Chạy đà song song với xà ngang'
+                ],
+                ans: 2,
+                exp: 'Chân trái giậm nhảy thì chạy đà từ bên trái xà; chân phải giậm nhảy thì chạy đà từ bên phải xà (theo chiều nhìn vào xà).',
+                svg: `<svg viewBox="0 0 160 120" class="w-full h-full"><line x1="20" y1="25" x2="140" y2="25" stroke="#f97316" stroke-width="5"/><line x1="30" y1="100" x2="75" y2="35" stroke="#16a34a" stroke-width="4" stroke-dasharray="5,3"/><circle cx="75" cy="35" r="5" fill="#ef4444"/><text x="85" y="88" font-size="11" font-weight="bold" fill="#15803d">Đà bên trái xà</text></svg>`
+            },
+            {
+                round: 1,
+                roundTitle: 'Vòng 1: Nhận diện kĩ thuật',
+                q: 'Câu 3: Góc chạy đà trong kĩ thuật nhảy cao kiểu nằm nghiêng chếch với xà ngang khoảng bao nhiêu độ?',
+                options: [
+                    'Khoảng 10° – 15°',
+                    'Khoảng 30° – 40°',
+                    'Khoảng 60° – 70°',
+                    'Vuông góc 90°'
+                ],
+                ans: 1,
+                exp: 'Đường chạy đà tạo với mặt phẳng xà ngang một góc khoảng 30°–40°.',
+                svg: `<svg viewBox="0 0 160 120" class="w-full h-full"><line x1="20" y1="30" x2="140" y2="30" stroke="#f97316" stroke-width="4"/><line x1="130" y1="95" x2="75" y2="35" stroke="#2563eb" stroke-width="3"/><text x="108" y="55" font-size="13" font-weight="900" fill="#1d4ed8">30°–40°</text></svg>`
+            },
+            {
+                round: 1,
+                roundTitle: 'Vòng 1: Nhận diện kĩ thuật',
+                q: 'Câu 4: Đặc điểm của 3 bước đà cuối cùng trước khi giậm nhảy là gì?',
+                options: [
+                    'Bước thứ 3 dài nhất, nâng cao trọng tâm tối đa',
+                    'Cả 3 bước đều ngắn bằng nhau và giảm tốc độ',
+                    'Bước thứ 3 ngắn nhất, trọng tâm cơ thể hạ thấp',
+                    'Nhảy lò cò cả 3 bước cuối'
+                ],
+                ans: 2,
+                exp: 'Trong 3 bước đà cuối, tốc độ nhanh dần, bước thứ 3 (bước đặt chân giậm) ngắn nhất để hạ thấp trọng tâm cơ thể, tạo điều kiện đặt chân giậm chủ động và bật cao.',
+                svg: `<svg viewBox="0 0 160 120" class="w-full h-full"><circle cx="25" cy="80" r="6" fill="#3b82f6"/><circle cx="70" cy="80" r="6" fill="#3b82f6"/><circle cx="110" cy="80" r="6" fill="#10b981"/><circle cx="138" cy="80" r="7" fill="#ef4444"/><text x="80" y="45" font-size="11" font-weight="bold" fill="#0f172a" text-anchor="middle">Bước 3 ngắn nhất</text><text x="80" y="62" font-size="10" fill="#2563eb" text-anchor="middle">Hạ thấp trọng tâm</text></svg>`
+            },
+
+            // --- VÒNG 2: TÌM LỖI SAI (Câu 5 - 7) ---
+            {
+                round: 2,
+                roundTitle: 'Vòng 2: Tìm lỗi sai',
+                q: 'Câu 5: Khi quan sát một bạn thực hiện giai đoạn giậm nhảy, bạn đó đặt MŨI BÀN CHÂN giậm chạm đất trước. Nhận xét nào sau đây là đúng?',
+                options: [
+                    'Đúng kĩ thuật vì giúp bật cao hơn',
+                    'Sai kĩ thuật: Chân giậm phải tiếp đất nhanh, mạnh bằng gót rồi chuyển thành cả bàn chân',
+                    'Đúng kĩ thuật nếu chạy đà nhanh',
+                    'Chỉ sai khi nhảy qua mức xà cao'
+                ],
+                ans: 1,
+                exp: 'Lỗi sai phổ biến là tiếp đất bằng mũi chân. Kĩ thuật đúng là chân giậm tiếp đất nhanh, mạnh bằng gót chân, sau đó lăn chuyển nhanh thành cả bàn chân.',
+                svg: `<svg viewBox="0 0 160 120" class="w-full h-full"><line x1="20" y1="90" x2="140" y2="90" stroke="#64748b" stroke-width="3"/><circle cx="75" cy="86" r="6" fill="#16a34a"/><text x="80" y="45" font-size="11" font-weight="bold" fill="#15803d" text-anchor="middle">Gót chạm đất trước</text><text x="80" y="62" font-size="11" font-weight="bold" fill="#15803d" text-anchor="middle">-> Cả bàn chân</text></svg>`
+            },
+            {
+                round: 2,
+                roundTitle: 'Vòng 2: Tìm lỗi sai',
+                q: 'Câu 6: Trong giai đoạn trên không, nguyên nhân nào khiến tay của vận động viên dễ chạm làm rơi xà ngang?',
+                options: [
+                    'Tay cùng bên chân giậm ép sát vào thân người',
+                    'Tay cùng bên chân giậm không ép sát thân người mà buông thõng/vung thấp dưới xà',
+                    'Hai tay đánh mạnh lên cao lúc giậm nhảy',
+                    'Chân lăng duỗi thẳng qua xà'
+                ],
+                ans: 1,
+                exp: 'Khi lên đến điểm cao nhất tạo tư thế nằm nghiêng trên xà, tay cùng bên chân giậm phải ép sát thân người. Nếu buông thõng hoặc vung thấp sẽ dễ chạm xà.',
+                svg: `<svg viewBox="0 0 160 120" class="w-full h-full"><line x1="20" y1="75" x2="140" y2="75" stroke="#f97316" stroke-width="4"/><line x1="45" y1="55" x2="115" y2="55" stroke="#2563eb" stroke-width="7" stroke-linecap="round"/><text x="80" y="32" font-size="10" font-weight="bold" fill="#1e40af" text-anchor="middle">Tay cùng bên chân giậm</text><text x="80" y="45" font-size="10" font-weight="bold" fill="#16a34a" text-anchor="middle">ÉP SÁT THÂN NGƯỜI</text></svg>`
+            },
+            {
+                round: 2,
+                roundTitle: 'Vòng 2: Tìm lỗi sai',
+                q: 'Câu 7: Khi rơi xuống cát (đệm), hành động nào sau đây là SAI kĩ thuật và dễ gây chấn thương?',
+                options: [
+                    'Chủ động khuỵu gối khi chân giậm chạm cát',
+                    'Xoay nhanh thân người xuống dưới sau khi qua xà',
+                    'Giữ thẳng cứng khớp gối khi bàn chân chạm cát',
+                    'Duỗi hai tay giữ thăng bằng khi tiếp đất'
+                ],
+                ans: 2,
+                exp: 'Giữ thẳng cứng khớp gối khi tiếp đất làm lực phản chấn dội thẳng lên khớp gối và cột sống. Cần chủ động khuỵu gối để giảm chấn động.',
+                svg: `<svg viewBox="0 0 160 120" class="w-full h-full"><rect x="20" y="92" width="120" height="16" rx="4" fill="#38bdf8"/><text x="80" y="45" font-size="11" font-weight="bold" fill="#0f172a" text-anchor="middle">Chạm cát bằng chân giậm</text><text x="80" y="65" font-size="12" font-weight="900" fill="#16a34a" text-anchor="middle">KHUỴU GỐI GIẢM CHẤN</text></svg>`
+            },
+
+            // --- VÒNG 3: CHINH PHỤC ĐỈNH CAO (Câu 8 - 10) ---
+            {
+                round: 3,
+                roundTitle: 'Vòng 3: Chinh phục đỉnh cao',
+                q: 'Câu 8: Trong giai đoạn giậm nhảy, động tác của chân giậm cần phối hợp đồng bộ với bộ phận nào để đạt độ cao tối ưu?',
+                options: [
+                    'Chỉ cần tập trung vào chân giậm, giữ yên hai tay',
+                    'Phối hợp đồng bộ với động tác đá lăng chân lăng và đánh hai tay lên cao',
+                    'Ngửa đầu tối đa ra sau và khép chặt hai khuỷu tay',
+                    'Xoay lưng hoàn toàn về phía xà ngay trước khi rời đất'
+                ],
+                ans: 1,
+                exp: 'Giậm nhảy phải phối hợp nhịp nhàng, đồng bộ giữa đạp duỗi mạnh chân giậm với đá lăng mạnh chân lăng lên cao và đánh hai tay từ sau ra trước lên trên.',
+                svg: `<svg viewBox="0 0 160 120" class="w-full h-full"><text x="80" y="42" font-size="11" font-weight="bold" fill="#7e22ce" text-anchor="middle">PHỐI HỢP ĐỒNG BỘ:</text><text x="80" y="62" font-size="11" font-weight="bold" fill="#0f172a" text-anchor="middle">Giậm nhảy + Đá lăng + Đánh tay</text></svg>`
+            },
+            {
+                round: 3,
+                roundTitle: 'Vòng 3: Chinh phục đỉnh cao',
+                q: 'Câu 9: Khi lên đến điểm cao nhất trên xà trong kiểu nằm nghiêng, chuyển động của chân giậm và chân lăng diễn ra như thế nào?',
+                options: [
+                    'Cả hai chân cùng co gập sát ngực',
+                    'Chân giậm co nhanh thu sát chân lăng; chân lăng duỗi thẳng và xoay bàn chân về phía xà',
+                    'Chân giậm duỗi thẳng qua trước, chân lăng co ở phía sau',
+                    'Hai chân tách rộng hình chữ V trên không'
+                ],
+                ans: 1,
+                exp: 'Sau khi rời đất, chân giậm co nhanh thu sát chân lăng; chân lăng duỗi thẳng và xoay bàn chân về phía xà tạo tư thế nằm nghiêng trên xà.',
+                svg: `<svg viewBox="0 0 160 120" class="w-full h-full"><line x1="20" y1="80" x2="140" y2="80" stroke="#f97316" stroke-width="4"/><text x="80" y="38" font-size="10" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Chân lăng duỗi thẳng</text><text x="80" y="54" font-size="10" font-weight="bold" fill="#16a34a" text-anchor="middle">Chân giậm co thu sát</text></svg>`
+            },
+            {
+                round: 3,
+                roundTitle: 'Vòng 3: Chinh phục đỉnh cao',
+                q: 'Câu 10: Sau khi cơ thể đã qua xà, động tác chuyển tiếp để chuẩn bị rơi xuống cát (đệm) là gì?',
+                options: [
+                    'Giữ nguyên tư thế nằm ngửa rơi tự do xuống đệm',
+                    'Xoay nhanh thân người xuống dưới; chân giậm và hai tay duỗi nhanh chuẩn bị chạm cát',
+                    'Lộn nhào một vòng trên không trước khi chạm cát',
+                    'Thu hai tay ôm chặt lấy đầu gối'
+                ],
+                ans: 1,
+                exp: 'Khi qua xà, vận động viên xoay nhanh thân người xuống dưới; chân giậm và hai tay duỗi nhanh chuẩn bị chạm cát, sau đó chủ động khuỵu gối khi chân giậm chạm cát.',
+                svg: `<svg viewBox="0 0 160 120" class="w-full h-full"><text x="80" y="42" font-size="11" font-weight="bold" fill="#b45309" text-anchor="middle">QUA XÀ -> TIẾP ĐẤT</text><text x="80" y="62" font-size="10" font-weight="bold" fill="#0f172a" text-anchor="middle">Xoay nhanh thân xuống dưới</text><text x="80" y="78" font-size="10" font-weight="bold" fill="#16a34a" text-anchor="middle">Duỗi chân giậm & hai tay</text></svg>`
+            }
+        ];
+
+        let arenaIdx = 0;
+        let arenaScore = 0;
+        let arenaAnswered = false;
+
+        function initArenaMode() {
+            arenaIdx = 0;
+            arenaScore = 0;
+            document.getElementById('arena-quiz-body').classList.remove('hidden');
+            document.getElementById('arena-summary').classList.add('hidden');
+            renderArenaQuestion();
+        }
+
+        function renderArenaQuestion() {
+            arenaAnswered = false;
+            const q = ARENA_QUESTIONS[arenaIdx];
+
+            document.getElementById('arena-round-badge').textContent = q.roundTitle;
+            document.getElementById('arena-score').textContent = `${arenaScore} / 100`;
+            document.getElementById('arena-progress').textContent = `${arenaIdx + 1} / ${ARENA_QUESTIONS.length}`;
+
+            // Highlight 3 vòng thi
+            for (let r = 1; r <= 3; r++) {
+                const tab = document.getElementById('round-tab-' + r);
+                tab.className = r === q.round
+                    ? 'p-2 rounded-xl bg-purple-600 text-white text-center text-xs font-bold shadow'
+                    : (r < q.round ? 'p-2 rounded-xl bg-emerald-500 text-white text-center text-xs font-bold' : 'p-2 rounded-xl bg-slate-200 text-slate-600 text-center text-xs font-bold');
+            }
+
+            document.getElementById('arena-illustration').innerHTML = q.svg;
+            document.getElementById('arena-question-text').textContent = q.q;
+
+            const labels = ['A', 'B', 'C', 'D'];
+            document.getElementById('arena-options').innerHTML = q.options.map((opt, i) => `
+                <button onclick="answerArena(${i})" id="arena-opt-${i}" class="w-full text-left p-3 rounded-xl border-2 border-slate-200 hover:border-blue-500 bg-white font-semibold text-xs md:text-sm text-slate-800 transition flex items-center gap-3 cursor-pointer">
+                    <span class="w-7 h-7 rounded-lg bg-slate-100 font-black text-slate-700 flex items-center justify-center shrink-0">${labels[i]}</span>
+                    <span>${opt}</span>
+                </button>
+            `).join('');
+
+            document.getElementById('arena-explanation').classList.add('hidden');
+            document.getElementById('btn-arena-next').classList.add('hidden');
+        }
+
+        function answerArena(choiceIdx) {
+            if (arenaAnswered) return;
+            arenaAnswered = true;
+            const q = ARENA_QUESTIONS[arenaIdx];
+            const isCorrect = choiceIdx === q.ans;
+
+            if (isCorrect) {
+                arenaScore += 10;
+                playSound('success');
+            } else {
+                playSound('error');
+            }
+            document.getElementById('arena-score').textContent = `${arenaScore} / 100`;
+
+            q.options.forEach((_, i) => {
+                const btn = document.getElementById('arena-opt-' + i);
+                btn.disabled = true;
+                if (i === q.ans) {
+                    btn.className = 'w-full text-left p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 font-bold text-xs md:text-sm text-emerald-950 flex items-center gap-3';
+                } else if (i === choiceIdx && !isCorrect) {
+                    btn.className = 'w-full text-left p-3 rounded-xl border-2 border-red-500 bg-red-50 font-semibold text-xs md:text-sm text-red-950 flex items-center gap-3';
+                } else {
+                    btn.classList.add('opacity-60');
+                }
+            });
+
+            const expBox = document.getElementById('arena-explanation');
+            expBox.classList.remove('hidden');
+            expBox.className = isCorrect
+                ? 'p-3.5 rounded-2xl text-xs md:text-sm mb-4 bg-emerald-100 text-emerald-950 border border-emerald-300 font-medium'
+                : 'p-3.5 rounded-2xl text-xs md:text-sm mb-4 bg-amber-100 text-amber-950 border border-amber-300 font-medium';
+            expBox.innerHTML = `<strong>${isCorrect ? '✅ Chính xác (+10 điểm)!' : '❌ Chưa chính xác!'}</strong> ${q.exp}`;
+
+            const nextBtn = document.getElementById('btn-arena-next');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = arenaIdx === ARENA_QUESTIONS.length - 1 ? '🏆 Xem kết quả tổng kết' : 'Câu tiếp theo ➡️';
+        }
+
+        function nextArenaQuestion() {
+            playSound('click');
+            if (arenaIdx < ARENA_QUESTIONS.length - 1) {
+                arenaIdx++;
+                renderArenaQuestion();
+            } else {
+                showArenaSummary();
+            }
+        }
+
+        function showArenaSummary() {
+            playSound('success');
+            document.getElementById('arena-quiz-body').classList.add('hidden');
+            document.getElementById('arena-summary').classList.remove('hidden');
+            document.getElementById('arena-final-score').textContent = `Tổng điểm: ${arenaScore} / 100 điểm`;
+
+            let rank = '';
+            if (arenaScore >= 90) rank = '🌟 Danh hiệu: NHÀ VÔ ĐỊCH NHẢY CAO! Bạn nắm vững hoàn hảo kĩ thuật nhảy cao kiểu nằm nghiêng lớp 9.';
+            else if (arenaScore >= 70) rank = '🥈 Danh hiệu: VẬN ĐỘNG VIÊN XUẤT SẮC! Bạn hiểu rất tốt các giai đoạn và nguyên lí kĩ thuật.';
+            else rank = '💪 Danh hiệu: VẬN ĐỘNG VIÊN TRIỂN VỌNG! Hãy quay lại 4 Trạm khám phá để ôn tập thêm nhé.';
+            document.getElementById('arena-final-rank').textContent = rank;
+        }
+
+        function restartArena() {
+            playSound('click');
+            initArenaMode();
+        }
+
+        // =====================================================================
+        // 10. KHỞI CHẠY ỨNG DỤNG KHI TẢI XONG TRANG
+        // =====================================================================
+        window.onload = function () {
+            init3D();
+            animate();
+        };
+    </script>
+</body>
+</html>
